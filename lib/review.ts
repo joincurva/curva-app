@@ -21,3 +21,19 @@ export async function askForRatingAfterGoodMoment(delayMs = 1500) {
     // Rating prompts are optional; never interrupt the fan.
   }
 }
+
+const COUNT_KEY = "curva.review.goodMoments";
+
+/**
+ * Counts small wins (a saved reminder, a new follow). From the second one on, asks for a
+ * rating with the same limits as above, so a fan who is clearly getting value can say so.
+ */
+export async function noteGoodMoment() {
+  try {
+    const count = Number((await SecureStore.getItemAsync(COUNT_KEY)) ?? 0) + 1;
+    await SecureStore.setItemAsync(COUNT_KEY, String(count));
+    if (count >= 2) await askForRatingAfterGoodMoment(2000);
+  } catch {
+    // Optional; never interrupt the fan.
+  }
+}

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { saveSaleReminder } from "./api";
 import { turnOnSaleAlerts } from "./push";
+import { noteGoodMoment } from "./review";
 import { useSession } from "./session";
 import type { PresaleDate } from "./types";
 
@@ -25,7 +26,7 @@ export function useReminders() {
       setSaved((v) => ({ ...v, [date.id]: "on" }));
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       // Ask for notifications at the moment they matter; email reminders work either way.
-      void turnOnSaleAlerts(session.token).catch(() => undefined);
+      void turnOnSaleAlerts(session.token).catch(() => undefined).finally(() => void noteGoodMoment());
     } catch (x) {
       setSaved((v) => {
         const next = { ...v };
