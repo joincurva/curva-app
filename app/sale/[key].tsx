@@ -65,7 +65,7 @@ export default function SaleScreen() {
   const open = new Date(sale.start).getTime() <= now;
   const share = () =>
     void Share.share({
-      message: `${sale.title}: ${sale.label}, ${dayLabel(sale.start, sale.timeZone)} at ${sale.time}. I'm using Curva to get a reminder before the queue opens. https://joincurva.com/presales`,
+      message: `${sale.title}: ${sale.label}, ${dayLabel(sale.start, sale.timeZone)} at ${sale.time}. Want to go together? Curva reminds you before the queue opens: https://joincurva.com/presales/${performerSlug(sale.performer ?? sale.title)}`,
     }).catch(() => undefined);
 
   return (
@@ -96,6 +96,10 @@ export default function SaleScreen() {
           <FollowButton name={sale.performer ?? sale.title} onDark />
           <Pressable accessibilityRole="link" onPress={() => router.push(`/presales/${performerSlug(sale.performer ?? sale.title)}`)} style={{ marginTop: space.sm }}>
             <Text style={{ color: brand.mist, fontWeight: "700" }}>See every {sale.performer ?? sale.title} date</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Send this sale to a friend" onPress={share} style={({ pressed }) => [s.friend, pressed && { opacity: 0.8 }]}>
+            <Ionicons name="paper-plane-outline" size={18} color={brand.navy} />
+            <Text style={s.friendText}>Send to a friend</Text>
           </Pressable>
         </View>
       </View>
@@ -171,6 +175,8 @@ export default function SaleScreen() {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.canvas },
+  friend: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 8, marginTop: space.sm, backgroundColor: brand.gold, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
+  friendText: { fontFamily: "Manrope-Bold", color: brand.navy, fontSize: 15, fontWeight: "700" },
   content: { padding: space.lg, gap: space.lg, paddingBottom: 60 },
   band: {
     backgroundColor: brand.navy,

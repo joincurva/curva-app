@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useFollows } from "../lib/follows";
+import { noteGoodMoment } from "../lib/review";
 import type { Follow } from "../lib/types";
 import { brand, colors, radius } from "../lib/theme";
 
@@ -26,6 +27,7 @@ export function FollowButton({ name, onDark = false, compact = false, kind = "ar
       else {
         await follow(name, kind);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+        void noteGoodMoment();
       }
     } catch (x) {
       Alert.alert("Couldn't update", x instanceof Error ? x.message : "Try again in a moment.");
