@@ -13,14 +13,35 @@ function uuid() {
   });
 }
 
+async function installIdOrNew() {
+  let installId = await SecureStore.getItemAsync(KEY);
+  if (!installId) {
+    installId = uuid();
+    await SecureStore.setItemAsync(KEY, installId);
+  }
+  return installId;
+}
+
+export type OnboardingStep = "welcome_shown" | "picked_first" | "signup_prompt" | "auth_opened" | "account_created" | "signed_in" | "welcome_done";
+
+/** Anonymous onboarding step, so we can see where new fans stop. Never blocks the app. */
+export async function reportStep(step: OnboardingStep) {
+  try {
+    const installId = await installIdOrNew();
+    await fetch(`${config.apiUrl}/api/mobile/step`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ installId, step, appVersion: Constants.expoConfig?.version }),
+    });
+  } catch {
+    // Best effort.
+  }
+}
+
 /** Tells Curva the app was opened, so installs and returning fans can be counted. Never blocks the app. */
 export async function reportAppOpen() {
   try {
-    let installId = await SecureStore.getItemAsync(KEY);
-    if (!installId) {
-      installId = uuid();
-      await SecureStore.setItemAsync(KEY, installId);
-    }
+    const installId = await installIdOrNew();
     await fetch(`${config.apiUrl}/api/mobile/open`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

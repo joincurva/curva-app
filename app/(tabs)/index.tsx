@@ -11,6 +11,8 @@ import { approximateCity } from "../../lib/location";
 import { buildRecap } from "../../lib/recap";
 import { countdownLabel, daysUntil, showDate } from "../../lib/time";
 import { useSession } from "../../lib/session";
+import * as SecureStore from "expo-secure-store";
+import { ONBOARDED_KEY } from "../../lib/onboarding";
 import { brand, colors, radius, space } from "../../lib/theme";
 import { GOING_STATES, type Event, type FanEvent, type MySale, type PresaleWindow } from "../../lib/types";
 
@@ -33,6 +35,11 @@ function SaleRow({ title, label, when, onPress }: { title: string; label: string
 
 export default function Home() {
   const { session, ready } = useSession();
+  useEffect(() => {
+    if (!ready || session) return;
+    // A brand-new fan starts by picking who they never want to miss, before any account.
+    void SecureStore.getItemAsync(ONBOARDED_KEY).then((v) => { if (!v) router.replace("/welcome"); }).catch(() => undefined);
+  }, [ready, session]);
   // Only the newest load may update the screen, so a slower signed-out load can't wipe a fan's shows.
   const loadId = useRef(0);
   const [mine, setMine] = useState<MySale[]>([]);

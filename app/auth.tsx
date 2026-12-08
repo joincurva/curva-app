@@ -6,6 +6,8 @@ import * as ExpoLinking from "expo-linking";
 import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { reportStep } from "../lib/install";
+import { hasPendingFollows } from "../lib/follows";
 import { useSession } from "../lib/session";
 import { Body, Button, Input, Screen, Title } from "../components/ui";
 import { request } from "../lib/api";
@@ -49,7 +51,8 @@ export default function Auth() {
         body: JSON.stringify({ identityToken: credential.identityToken, nonce, givenName: credential.fullName?.givenName ?? undefined }),
       });
       await setSession({ token: r.sessionToken, user: r.user });
-      router.replace(r.created ? "/welcome" : "/");
+      void reportStep(r.created ? "account_created" : "signed_in");
+      router.replace(r.created && !(await hasPendingFollows()) ? "/welcome" : "/");
     } catch (x) {
       const code = (x as { code?: string }).code;
       if (code === "ERR_REQUEST_CANCELED") return;
@@ -78,7 +81,8 @@ export default function Auth() {
       setBusy(true);
       const r = await request<{ sessionToken: string; user: { id: string; email: string; displayName?: string } }>("/api/auth/native-session", { method: "POST", body: JSON.stringify({ token }) });
       await setSession({ token: r.sessionToken, user: r.user });
-      router.replace(read("created") ? "/welcome" : "/");
+      void reportStep(read("created") ? "account_created" : "signed_in");
+      router.replace(read("created") && !(await hasPendingFollows()) ? "/welcome" : "/");
     } catch {
       setMessage("Google sign-in didn't complete. Try again, or use email.");
     } finally {

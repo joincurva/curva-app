@@ -2,20 +2,32 @@ import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { getFollowSuggestions } from "../lib/api";
+import * as SecureStore from "expo-secure-store";
+import { getFollowSuggestions, getPresales } from "../lib/api";
+import { reportStep } from "../lib/install";
+import { dayLabel } from "../lib/time";
+import type { PresaleWindow } from "../lib/types";
 import { followKey, useFollows } from "../lib/follows";
 import { turnOnSaleAlerts } from "../lib/push";
 import { useSession } from "../lib/session";
 import { brand, colors, radius, space } from "../lib/theme";
 
-/** First step after sign-in: follow the artists, teams and shows you never want to miss. */
+import { ONBOARDED_KEY } from "../lib/onboarding";
+const markOnboarded = () => SecureStore.setItemAsync(ONBOARDED_KEY, "1").catch(() => undefined);
+
+/**
+ * The first screen a new fan sees: follow who you never want to miss, before any account.
+ * Then show what's coming up for them, and only then ask them to sign in to get the reminders.
+ */
 export default function Welcome() {
   const { session } = useSession();
   const { follows, isFollowing, follow, unfollow } = useFollows();
   const [ideas, setIdeas] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string>();
+  const [payoff, setPayoff] = useState<PresaleWindow[] | null>(null);
   useEffect(() => {
+    void reportStep("welcome_shown");
     void getFollowSuggestions()
       .then((r) => setIdeas(r.suggestions.map((s) => s.name)))
       .catch(() => undefined);
@@ -24,7 +36,10 @@ export default function Welcome() {
     setBusy(followKey(name));
     try {
       if (isFollowing(name)) await unfollow(name);
-      else await follow(name);
+      else {
+        if (!follows.length) void reportStep("picked_first");
+        await follow(name);
+      }
     } finally {
       setBusy(undefined);
     }
@@ -36,9 +51,62 @@ export default function Welcome() {
     void toggle(name);
   };
   const done = async () => {
+    if (!session && follows.length) {
+      // Show what's coming up for the fan's picks before asking for an account.
+      void reportStep("signup_prompt");
+      const found: PresaleWindow[] = [];
+      for (const f of follows.slice(0, 4)) {
+        const r = await getPresales(f.name).catch(() => undefined);
+        const next = r?.sales.find((x) => new Date(x.start).getTime() > Date.now());
+        if (next) found.push(next);
+      }
+      setPayoff(found.sort((a, b) => a.start.localeCompare(b.start)));
+      return;
+    }
+    await markOnboarded();
+    void reportStep("welcome_done");
     if (session && follows.length) await turnOnSaleAlerts(session.token).catch(() => undefined);
     router.replace("/(tabs)");
   };
+  const later = async () => {
+    await markOnboarded();
+    router.replace("/(tabs)");
+  };
+  const signUp = async () => {
+    await markOnboarded();
+    void reportStep("auth_opened");
+    router.replace("/auth");
+  };
+
+  if (payoff)
+    return (
+      <ScrollView style={s.page} contentContainerStyle={s.content}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={s.band}>
+          <Text style={s.brand}>curva</Text>
+          <Text style={s.title} accessibilityRole="header">{payoff.length ? "Here's what's coming up" : "You're all set to follow"}</Text>
+          <Text style={s.sub}>
+            {payoff.length
+              ? "Get a reminder the day before and right before each queue opens. Free, and tickets come from the official seller at face value."
+              : "No sales are announced for your picks yet. Curva will alert you the moment new dates and presales appear."}
+          </Text>
+        </View>
+        {payoff.map((sale) => (
+          <View key={sale.key} style={s.sale}>
+            <Text style={s.saleTitle}>{sale.performer ?? sale.title}</Text>
+            <Text style={s.saleLabel}>{sale.label}</Text>
+            <Text style={s.saleWhen}>{dayLabel(sale.start, sale.timeZone)} · {sale.time}</Text>
+          </View>
+        ))}
+        <Pressable accessibilityRole="button" onPress={() => void signUp()} style={s.done}>
+          <Text style={s.doneText}>{payoff.length ? "Get my free reminders" : "Turn on free alerts"}</Text>
+        </Pressable>
+        <Text style={s.note}>Takes one tap with Sign in with Apple. Your picks are saved.</Text>
+        <Pressable accessibilityRole="button" onPress={() => void later()} style={s.later}>
+          <Text style={s.laterText}>Not now, just browse</Text>
+        </Pressable>
+      </ScrollView>
+    );
   const names = [...follows.map((f) => f.name), ...ideas.filter((i) => !isFollowing(i))];
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -85,8 +153,8 @@ export default function Welcome() {
           );
         })}
       </View>
-      <Pressable accessibilityRole="button" onPress={() => void done()} style={s.done}>
-        <Text style={s.doneText}>{follows.length ? `Done · following ${follows.length}` : "Skip for now"}</Text>
+      <Pressable accessibilityRole="button" onPress={() => void (follows.length ? done() : later())} style={s.done}>
+        <Text style={s.doneText}>{follows.length ? (session ? `Done · following ${follows.length}` : `Continue · ${follows.length} picked`) : "Skip for now"}</Text>
       </Pressable>
     </ScrollView>
   );
@@ -109,5 +177,12 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: brand.gold, borderColor: brand.gold },
   chipText: { fontFamily: "Manrope-Bold", fontWeight: "700", fontSize: 15, color: colors.ink },
   done: { backgroundColor: brand.navy, minHeight: 54, borderRadius: radius.control, alignItems: "center", justifyContent: "center", marginTop: space.md },
+  sale: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg, gap: 4, borderWidth: 1, borderColor: colors.border },
+  saleTitle: { fontFamily: "Manrope-ExtraBold", color: colors.ink, fontSize: 18, fontWeight: "800" },
+  saleLabel: { fontFamily: "Manrope-SemiBold", color: colors.muted, fontSize: 14 },
+  saleWhen: { fontFamily: "Manrope-Bold", color: brand.navy, fontSize: 15, fontWeight: "700" },
+  note: { fontFamily: "Manrope-Regular", color: colors.muted, fontSize: 14, textAlign: "center" },
+  later: { alignItems: "center", minHeight: 44, justifyContent: "center" },
+  laterText: { fontFamily: "Manrope-Bold", color: colors.muted, fontWeight: "700", fontSize: 15 },
   doneText: { fontFamily: "Manrope-ExtraBold", color: "white", fontWeight: "800", fontSize: 16 },
 });
