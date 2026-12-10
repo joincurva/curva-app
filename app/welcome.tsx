@@ -26,8 +26,27 @@ export default function Welcome() {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string>();
   const [payoff, setPayoff] = useState<PresaleWindow[] | null>(null);
+  const [upcoming, setUpcoming] = useState<PresaleWindow[]>([]);
   useEffect(() => {
     void reportStep("welcome_shown");
+    // Show real sales first, so a new fan sees what Curva does before doing anything.
+    void getPresales()
+      .then((r) => {
+        const seen = new Set<string>();
+        setUpcoming(
+          r.sales
+            .filter((x) => new Date(x.start).getTime() > Date.now())
+            .sort((a, b) => a.start.localeCompare(b.start))
+            .filter((x) => {
+              const k = followKey(x.performer ?? x.title);
+              if (seen.has(k)) return false;
+              seen.add(k);
+              return true;
+            })
+            .slice(0, 5),
+        );
+      })
+      .catch(() => undefined);
     void getFollowSuggestions()
       .then((r) => setIdeas(r.suggestions.map((s) => s.name)))
       .catch(() => undefined);
@@ -113,9 +132,34 @@ export default function Welcome() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={s.band}>
         <Text style={s.brand}>curva</Text>
-        <Text style={s.title} accessibilityRole="header">Who do you never want to miss?</Text>
-        <Text style={s.sub}>Follow artists, teams and shows. Curva alerts you before every presale and on-sale, including dates announced later.</Text>
+        <Text style={s.title} accessibilityRole="header">Never miss a presale</Text>
+        <Text style={s.sub}>Tap Remind me on any sale, or follow who you love. Free, and tickets come from the official seller at face value.</Text>
       </View>
+      {upcoming.length ? <Text style={s.hint}>Sales coming up</Text> : null}
+      {upcoming.map((sale) => {
+        const name = sale.performer ?? sale.title;
+        const on = isFollowing(name);
+        return (
+          <View key={sale.key} style={[s.sale, s.saleRow]}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.saleTitle} numberOfLines={1}>{name}</Text>
+              <Text style={s.saleLabel} numberOfLines={1}>{sale.label}</Text>
+              <Text style={s.saleWhen}>{dayLabel(sale.start, sale.timeZone)} · {sale.time}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={on ? `Reminders on for ${name}` : `Remind me about ${name}`}
+              accessibilityState={{ checked: on, disabled: busy === followKey(name) }}
+              onPress={() => void toggle(name)}
+              style={[s.remind, on && s.chipOn]}
+            >
+              <Ionicons name={on ? "checkmark" : "notifications-outline"} size={16} color={brand.navy} />
+              <Text style={s.remindText}>{on ? "On" : "Remind me"}</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+      <Text style={s.hint}>Or follow who you never want to miss</Text>
       <View style={s.search}>
         <Ionicons name="search" size={20} color={colors.muted} />
         <TextInput
@@ -135,7 +179,6 @@ export default function Welcome() {
           </Pressable>
         ) : null}
       </View>
-      {ideas.length ? <Text style={s.hint}>Sales coming up soon</Text> : null}
       <View style={s.chips}>
         {names.map((name) => {
           const on = isFollowing(name);
@@ -154,7 +197,7 @@ export default function Welcome() {
         })}
       </View>
       <Pressable accessibilityRole="button" onPress={() => void (follows.length ? done() : later())} style={s.done}>
-        <Text style={s.doneText}>{follows.length ? (session ? `Done · following ${follows.length}` : `Continue · ${follows.length} picked`) : "Skip for now"}</Text>
+        <Text style={s.doneText}>{follows.length ? (session ? `Done · following ${follows.length}` : `Continue · ${follows.length} picked`) : "Just browse"}</Text>
       </Pressable>
     </ScrollView>
   );
@@ -178,6 +221,9 @@ const s = StyleSheet.create({
   chipText: { fontFamily: "Manrope-Bold", fontWeight: "700", fontSize: 15, color: colors.ink },
   done: { backgroundColor: brand.navy, minHeight: 54, borderRadius: radius.control, alignItems: "center", justifyContent: "center", marginTop: space.md },
   sale: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg, gap: 4, borderWidth: 1, borderColor: colors.border },
+  saleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  remind: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: brand.gold },
+  remindText: { fontFamily: "Manrope-ExtraBold", color: brand.navy, fontWeight: "800", fontSize: 14 },
   saleTitle: { fontFamily: "Manrope-ExtraBold", color: colors.ink, fontSize: 18, fontWeight: "800" },
   saleLabel: { fontFamily: "Manrope-SemiBold", color: colors.muted, fontSize: 14 },
   saleWhen: { fontFamily: "Manrope-Bold", color: brand.navy, fontSize: 15, fontWeight: "700" },
