@@ -21,6 +21,10 @@ import { request } from "../../lib/api";
 import { useSession } from "../../lib/session";
 import type { Event } from "../../lib/types";
 import { colors, space } from "../../lib/theme";
+
+// React Native has no crypto.randomUUID; message ids only need to be unique on this screen.
+let counter = 0;
+const newId = () => `${Date.now().toString(36)}-${(counter += 1)}`;
 type Message = {
   id: string;
   role: "fan" | "concierge";
@@ -42,7 +46,7 @@ export default function Ask() {
   const send = async () => {
     if (!prompt.trim() || !session) return;
     const fan: Message = {
-      id: crypto.randomUUID(),
+      id: newId(),
       role: "fan",
       text: prompt.trim(),
     };
@@ -77,7 +81,7 @@ export default function Ask() {
       setMessages((v) => [
         ...v,
         {
-          id: crypto.randomUUID(),
+          id: newId(),
           role: "concierge",
           text: result.text,
           events: result.events,

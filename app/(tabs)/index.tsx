@@ -108,6 +108,19 @@ export default function Home() {
           ) : null}
         </View>
 
+        {follows.length < 10 ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Connect Apple Music and follow the artists you listen to" onPress={() => router.push("/apple-music")} style={s.musicCard}>
+            <View style={s.musicIcon}>
+              <Ionicons name="musical-notes" size={26} color={brand.navy} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.musicTitle}>Connect Apple Music</Text>
+              <Text style={s.musicSub}>Follow the artists you already listen to in one tap, and never miss their presales.</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={22} color={brand.gold} />
+          </Pressable>
+        ) : null}
+
         <BrowseTiles />
 
         {error ? <State kind="error" message={error} onRetry={() => void load()} /> : null}
@@ -198,6 +211,10 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
+  musicCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: brand.navy, borderRadius: 18, padding: 16, borderWidth: 2, borderColor: brand.gold },
+  musicIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: brand.gold, alignItems: "center", justifyContent: "center" },
+  musicTitle: { fontFamily: "Manrope-Bold", fontWeight: "800", fontSize: 18, color: "#FFFFFF" },
+  musicSub: { fontFamily: "Manrope-Regular", fontSize: 14, lineHeight: 20, color: brand.mist, marginTop: 2 },
   recapCard: { backgroundColor: "#0B1633", borderRadius: 16, padding: 18, gap: 4, borderBottomWidth: 4, borderBottomColor: "#FFD873" },
   recapTitle: { fontFamily: "Manrope-ExtraBold", color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
   recapSub: { fontFamily: "Manrope-Regular", color: "#C9D3FF", fontSize: 15, lineHeight: 21 },
