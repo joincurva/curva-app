@@ -159,6 +159,10 @@ export default function Welcome() {
           </View>
         );
       })}
+      <Pressable accessibilityRole="button" onPress={() => router.push("/apple-music")} style={s.music}>
+        <Ionicons name="musical-notes" size={20} color={brand.navy} />
+        <Text style={s.musicText}>Connect Apple Music</Text>
+      </Pressable>
       <Text style={s.hint}>Or follow who you never want to miss</Text>
       <View style={s.search}>
         <Ionicons name="search" size={20} color={colors.muted} />
@@ -204,6 +208,8 @@ export default function Welcome() {
 }
 
 const s = StyleSheet.create({
+  music: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: brand.gold, borderRadius: 999, minHeight: 52, paddingHorizontal: 20 },
+  musicText: { fontFamily: "Manrope-Bold", fontWeight: "800", fontSize: 16, color: brand.navy },
   page: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: space.lg, gap: space.lg, paddingTop: 64, paddingBottom: 60 },
   band: { backgroundColor: brand.navy, borderRadius: radius.card, padding: space.xl, gap: space.sm, borderBottomWidth: 4, borderBottomColor: brand.gold },

@@ -137,7 +137,7 @@ export default function Account() {
                   ? "Curva alerts you before every presale and on-sale for these, including dates announced later."
                   : "Follow an artist, team or show from any sale and Curva covers every presale and on-sale for you."}
               </Body>
-              <Button label="Connect Apple Music" variant={follows.length ? "secondary" : "primary"} onPress={() => router.push("/apple-music")} />
+              <Button label="Connect Apple Music" onPress={() => router.push("/apple-music")} />
               {follows.map((f) => (
                 <React.Fragment key={f.name_key}>
                   <Button label={`${f.name}: dates and sales`} onPress={() => router.push(`/presales/${performerSlug(f.name)}`)} />
