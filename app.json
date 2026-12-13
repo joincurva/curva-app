@@ -4,7 +4,7 @@
     "owner": "joincurva",
     "slug": "curva",
     "scheme": "curva",
-    "version": "1.0.4",
+    "version": "1.0.6",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon-1024.png",
@@ -27,7 +27,8 @@
           {
             "SKAdNetworkIdentifier": "n38lu8286q.skadnetwork"
           }
-        ]
+        ],
+        "NSAppleMusicUsageDescription": "Curva reads the artists in your Apple Music library once, so you can follow them and get reminders before their presales. Curva doesn't keep your library."
       },
       "privacyManifests": {
         "NSPrivacyAccessedAPITypes": []
