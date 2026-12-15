@@ -43,7 +43,7 @@ export default function Welcome() {
               seen.add(k);
               return true;
             })
-            .slice(0, 5),
+            .slice(0, 40),
         );
       })
       .catch(() => undefined);
@@ -126,6 +126,11 @@ export default function Welcome() {
         </Pressable>
       </ScrollView>
     );
+  // Lead with sales for names fans follow most, so a new fan sees artists they know, not the next small-club show.
+  const popular = new Set(ideas.map(followKey));
+  const shown = [...upcoming]
+    .sort((a, b) => Number(popular.has(followKey(b.performer ?? b.title))) - Number(popular.has(followKey(a.performer ?? a.title))))
+    .slice(0, 5);
   const names = [...follows.map((f) => f.name), ...ideas.filter((i) => !isFollowing(i))];
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -135,8 +140,13 @@ export default function Welcome() {
         <Text style={s.title} accessibilityRole="header">Never miss a presale</Text>
         <Text style={s.sub}>Tap Remind me on any sale, or follow who you love. Free, and tickets come from the official seller at face value.</Text>
       </View>
-      {upcoming.length ? <Text style={s.hint}>Sales coming up</Text> : null}
-      {upcoming.map((sale) => {
+      <Pressable accessibilityRole="button" onPress={() => router.push("/apple-music")} style={s.music}>
+        <Ionicons name="musical-notes" size={20} color={brand.navy} />
+        <Text style={s.musicText}>Connect Apple Music</Text>
+      </Pressable>
+      <Text style={s.note}>Curva finds your artists and picks the ones with sales coming up. One tap.</Text>
+      {shown.length ? <Text style={s.hint}>Sales coming up</Text> : null}
+      {shown.map((sale) => {
         const name = sale.performer ?? sale.title;
         const on = isFollowing(name);
         return (
@@ -159,10 +169,6 @@ export default function Welcome() {
           </View>
         );
       })}
-      <Pressable accessibilityRole="button" onPress={() => router.push("/apple-music")} style={s.music}>
-        <Ionicons name="musical-notes" size={20} color={brand.navy} />
-        <Text style={s.musicText}>Connect Apple Music</Text>
-      </Pressable>
       <Text style={s.hint}>Or follow who you never want to miss</Text>
       <View style={s.search}>
         <Ionicons name="search" size={20} color={colors.muted} />
