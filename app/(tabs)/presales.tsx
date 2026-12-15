@@ -64,7 +64,7 @@ function Window({ sale }: { sale: PresaleWindow }) {
                 accessibilityLabel={`Remind me about ${date.name} on ${showDate(date.date)}`}
                 accessibilityState={{ disabled: state !== undefined, checked: state === "on" }}
                 disabled={state !== undefined}
-                onPress={() => void remind(date)}
+                onPress={() => void remind(date, sale)}
                 style={[s.remind, state === "on" && s.remindOn]}
               >
                 <Ionicons

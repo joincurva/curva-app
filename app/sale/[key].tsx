@@ -11,7 +11,7 @@ import { getPresales, performerSlug } from "../../lib/api";
 import { openOfficialTickets } from "../../lib/official";
 import { buyThenAsk } from "../../lib/got-tickets";
 import { useSession } from "../../lib/session";
-import { useReminders } from "../../lib/remind";
+import { saleShareText, useReminders } from "../../lib/remind";
 import { brand, colors, radius, space } from "../../lib/theme";
 import { countdown, dayLabel, showDate, useNow } from "../../lib/time";
 import type { PresaleDate, PresaleWindow } from "../../lib/types";
@@ -65,7 +65,7 @@ export default function SaleScreen() {
   const open = new Date(sale.start).getTime() <= now;
   const share = () =>
     void Share.share({
-      message: `${sale.title}: ${sale.label}, ${dayLabel(sale.start, sale.timeZone)} at ${sale.time}. Want to go together? Curva reminds you before the queue opens: https://joincurva.com/presales/${performerSlug(sale.performer ?? sale.title)}`,
+      message: saleShareText(sale),
     }).catch(() => undefined);
 
   return (
@@ -123,7 +123,7 @@ export default function SaleScreen() {
                   accessibilityLabel={`Remind me about ${date.name} on ${showDate(date.date)}`}
                   accessibilityState={{ disabled: state !== undefined, checked: state === "on" }}
                   disabled={state !== undefined}
-                  onPress={() => void remind(date)}
+                  onPress={() => void remind(date, sale)}
                   style={[s.remind, state === "on" && s.remindOn]}
                 >
                   <Ionicons
