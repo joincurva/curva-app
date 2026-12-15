@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Body, Button, Card, Heading, Screen, State, Title } from "../components/ui";
@@ -7,6 +7,7 @@ import { followKey, useFollows } from "../lib/follows";
 import { useSession } from "../lib/session";
 import { brand, colors, space } from "../lib/theme";
 import { requestAppleMusicUserToken } from "../modules/curva-music";
+import { reportStep } from "../lib/install";
 
 type Found = { name: string; hasSale: boolean };
 
@@ -38,6 +39,10 @@ export default function AppleMusicScreen() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [saved, setSaved] = useState(0);
 
+  useEffect(() => {
+    void reportStep("apple_music_opened");
+  }, []);
+
   const connect = async () => {
     if (!session) return router.push("/auth");
     setStatus("connecting");
@@ -56,6 +61,7 @@ export default function AppleMusicScreen() {
       setFound(list);
       setPicked(new Set(list.filter((f) => f.hasSale).map((f) => f.name)));
       setStatus("found");
+      void reportStep("apple_music_connected");
     } catch (x) {
       setStatus("idle");
       setError(
@@ -79,6 +85,7 @@ export default function AppleMusicScreen() {
     }
     setSaved(count);
     setStatus("done");
+    if (count) void reportStep("apple_music_followed");
   };
 
   const toggle = (name: string) =>
