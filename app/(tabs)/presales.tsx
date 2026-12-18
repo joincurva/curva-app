@@ -43,7 +43,7 @@ function Window({ sale }: { sale: PresaleWindow }) {
           <Ionicons name="chevron-forward" size={20} color={colors.muted} />
         </View>
         <View style={s.metaRow}>
-          <Text style={[s.badge, sale.kind === "onsale" ? s.onsale : s.presale]}>{sale.label}</Text>
+          <Text style={[s.badge, sale.kind === "onsale" ? s.onsale : sale.kind === "offer" ? s.offer : s.presale]}>{sale.label}</Text>
           <Text style={s.count}>{countdown(sale.start, now)}</Text>
         </View>
       </Pressable>
@@ -121,7 +121,20 @@ export default function Presales() {
       <FlatList
         data={sales}
         keyExtractor={(sale) => sale.key}
-        renderItem={({ item }) => <Window sale={item} />}
+        renderItem={({ item, index }) => (
+          <>
+            {item.kind === "offer" && sales[index - 1]?.kind !== "offer" ? (
+              <View style={s.offers}>
+                <Text style={s.offersTitle} accessibilityRole="header">Official offers</Text>
+                <Text style={s.offersBody}>
+                  Discounts, card-member seats and packages that open with or after the general on-sale, so they aren&apos;t
+                  presales. Which seats, how many and when each one ends are on its official page.
+                </Text>
+              </View>
+            ) : null}
+            <Window sale={item} />
+          </>
+        )}
         ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
         contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={loading && sales.length > 0} onRefresh={() => void load(query)} />}
@@ -184,6 +197,9 @@ export default function Presales() {
 }
 
 const s = StyleSheet.create({
+  offers: { gap: space.xs, marginTop: space.lg, marginBottom: space.md },
+  offersTitle: { fontFamily: "Manrope-ExtraBold", color: colors.ink, fontSize: 22, fontWeight: "800" },
+  offersBody: { fontFamily: "Manrope-Regular", color: colors.muted, fontSize: 15, lineHeight: 21 },
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
   header: { gap: space.md, marginBottom: space.md },
   band: {
@@ -225,6 +241,7 @@ const s = StyleSheet.create({
   },
   presale: { backgroundColor: "#E9EDFE", color: colors.cobalt },
   onsale: { backgroundColor: "#FFF4D6", color: colors.warning },
+  offer: { backgroundColor: brand.gold, color: brand.navy },
   date: {
     borderTopWidth: 1,
     borderTopColor: colors.border,

@@ -35,7 +35,7 @@ export default function Welcome() {
         const seen = new Set<string>();
         setUpcoming(
           r.sales
-            .filter((x) => new Date(x.start).getTime() > Date.now())
+            .filter((x) => x.kind !== "offer" && new Date(x.start).getTime() > Date.now())
             .sort((a, b) => a.start.localeCompare(b.start))
             .filter((x) => {
               const k = followKey(x.performer ?? x.title);
@@ -76,7 +76,7 @@ export default function Welcome() {
       const found: PresaleWindow[] = [];
       for (const f of follows.slice(0, 4)) {
         const r = await getPresales(f.name).catch(() => undefined);
-        const next = r?.sales.find((x) => new Date(x.start).getTime() > Date.now());
+        const next = r?.sales.find((x) => x.kind !== "offer" && new Date(x.start).getTime() > Date.now());
         if (next) found.push(next);
       }
       setPayoff(found.sort((a, b) => a.start.localeCompare(b.start)));

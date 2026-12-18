@@ -47,7 +47,8 @@ export type PresaleWindow = {
   /** The artist, team or show to follow for this sale. */
   performer?: string;
   label: string;
-  kind: "presale" | "onsale";
+  /** "offer": a discount or card-member window that opens with or after the general on-sale, so not a presale. */
+  kind: "presale" | "onsale" | "offer";
   start: string;
   time: string;
   timeZone: string;
@@ -57,7 +58,8 @@ export type MySale = {
   key: string;
   title: string;
   label: string;
-  kind: "presale" | "onsale";
+  /** "offer": a discount or card-member window that opens with or after the general on-sale, so not a presale. */
+  kind: "presale" | "onsale" | "offer";
   start: string;
   time: string;
   timeZone: string;

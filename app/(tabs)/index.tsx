@@ -78,7 +78,7 @@ export default function Home() {
           .filter((x) => (GOING_STATES as readonly string[]).includes(x.lifecycle_state) && (daysUntil(x.event_date) ?? 0) >= 0)
           .sort((a, b) => String(a.event_date ?? "9999").localeCompare(String(b.event_date ?? "9999"))),
       );
-      setSoon(p.sales.slice(0, 5));
+      setSoon(p.sales.filter((x) => x.kind !== "offer").slice(0, 5));
       setEvents(e.events.slice(0, 6));
       setMine(m.sales);
       setWatching(m.watching);

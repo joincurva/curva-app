@@ -51,7 +51,7 @@ export default function AppleMusicScreen() {
       const { token } = await request<{ token: string }>("/api/apple-music/token", {}, session.token);
       const userToken = await requestAppleMusicUserToken(token);
       const [names, presales] = await Promise.all([libraryArtists(token, userToken), getPresales().catch(() => undefined)]);
-      const onSale = new Set((presales?.sales ?? []).map((s) => followKey(s.performer || s.title)));
+      const onSale = new Set((presales?.sales ?? []).filter((s) => s.kind !== "offer").map((s) => followKey(s.performer || s.title)));
       const following = new Set(follows.map((f) => f.name_key));
       const list = names
         .filter((n) => !following.has(followKey(n)))

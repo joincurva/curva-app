@@ -23,6 +23,13 @@ const BEFORE = [
   { icon: "pricetag-outline", text: "Buy at face value from the official seller. Prices well above face value usually mean a reseller." },
 ] as const;
 
+/** Offers open on shows anyone can already buy, so the queue advice doesn't apply; the terms do. */
+const BEFORE_OFFER = [
+  { icon: "document-text-outline", text: "See which seats it covers, how many you can buy and when it ends, on the official page." },
+  { icon: "person-circle-outline", text: "Sign in to your Ticketmaster account and check your card is saved." },
+  { icon: "key-outline", text: "If it needs a code, get it only from an official source: the artist, team, venue or your card issuer. Never buy a code." },
+] as const;
+
 export default function SaleScreen() {
   const params = useLocalSearchParams<{ key: string; sale?: string; title?: string }>();
   const initial = useMemo(() => {
@@ -81,7 +88,7 @@ export default function SaleScreen() {
         }}
       />
       <View style={s.band}>
-        <Text style={[s.badge, sale.kind === "onsale" ? s.onsale : s.presale]}>{sale.label}</Text>
+        <Text style={[s.badge, sale.kind === "onsale" ? s.onsale : sale.kind === "offer" ? s.offer : s.presale]}>{sale.label}</Text>
         <Text style={s.title} accessibilityRole="header">
           {sale.title}
         </Text>
@@ -106,7 +113,7 @@ export default function SaleScreen() {
 
       <View style={s.card}>
         <Text style={s.h2}>Dates in this sale</Text>
-        <Text style={s.muted}>Tap Remind me and Curva nudges you the day before and right before the queue opens.</Text>
+        <Text style={s.muted}>Tap Remind me and Curva nudges you the day before and right before {sale.kind === "offer" ? "it" : "the queue"} opens.</Text>
         {sale.kind === "presale" && !open ? <SignupTracker title={`${sale.performer ?? sale.title} ${sale.label.replace(/^Presale:\s*/i, "")}`} providerEventId={sale.dates[0]?.id} presaleOpensAt={sale.start} /> : null}
         {sale.dates.map((date: PresaleDate) => {
           const state = saved[date.id];
@@ -154,8 +161,8 @@ export default function SaleScreen() {
       </View>
 
       <View style={s.card}>
-        <Text style={s.h2}>Before the queue opens</Text>
-        {BEFORE.map((tip) => (
+        <Text style={s.h2}>{sale.kind === "offer" ? "Before you buy" : "Before the queue opens"}</Text>
+        {(sale.kind === "offer" ? BEFORE_OFFER : BEFORE).map((tip) => (
           <View key={tip.text} style={s.tip}>
             <Ionicons name={tip.icon} size={20} color={colors.cobalt} />
             <Text style={s.tipText}>{tip.text}</Text>
@@ -197,6 +204,7 @@ const s = StyleSheet.create({
   },
   presale: { backgroundColor: "#E9EDFE", color: colors.cobalt },
   onsale: { backgroundColor: "#FFF4D6", color: colors.warning },
+  offer: { backgroundColor: brand.gold, color: brand.navy },
   title: { fontFamily: "Manrope-ExtraBold", color: "white", fontSize: 26, lineHeight: 31, fontWeight: "800", letterSpacing: -0.5 },
   when: { fontFamily: "Manrope-SemiBold", color: brand.mist, fontSize: 16, fontWeight: "600" },
   clock: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.xs },
