@@ -88,6 +88,7 @@ export default function Welcome() {
     router.replace("/(tabs)");
   };
   const later = async () => {
+    void reportStep(follows.length ? "welcome_later" : "welcome_skipped");
     await markOnboarded();
     router.replace("/(tabs)");
   };
@@ -135,6 +136,9 @@ export default function Welcome() {
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerShown: false }} />
+      <Pressable accessibilityRole="button" onPress={() => void later()} style={s.skip} hitSlop={12}>
+        <Text style={s.skipText}>Skip</Text>
+      </Pressable>
       <View style={s.band}>
         <Text style={s.brand}>curva</Text>
         <Text style={s.title} accessibilityRole="header">Never miss a presale</Text>
@@ -206,14 +210,20 @@ export default function Welcome() {
           );
         })}
       </View>
-      <Pressable accessibilityRole="button" onPress={() => void (follows.length ? done() : later())} style={s.done}>
-        <Text style={s.doneText}>{follows.length ? (session ? `Done · following ${follows.length}` : `Continue · ${follows.length} picked`) : "Just browse"}</Text>
-      </Pressable>
+      {follows.length ? (
+        <Pressable accessibilityRole="button" onPress={() => void done()} style={s.done}>
+          <Text style={s.doneText}>{session ? `Done · following ${follows.length}` : `Continue · ${follows.length} picked`}</Text>
+        </Pressable>
+      ) : (
+        <Text style={s.note}>Pick at least one artist, team or show above, and Curva starts watching their sales for you.</Text>
+      )}
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
+  skip: { position: "absolute", top: 20, right: space.lg, zIndex: 2, padding: 4 },
+  skipText: { fontFamily: "Manrope-Bold", fontWeight: "700", fontSize: 15, color: colors.muted },
   music: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: brand.gold, borderRadius: 999, minHeight: 52, paddingHorizontal: 20 },
   musicText: { fontFamily: "Manrope-Bold", fontWeight: "800", fontSize: 16, color: brand.navy },
   page: { flex: 1, backgroundColor: colors.canvas },

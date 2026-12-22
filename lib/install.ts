@@ -22,7 +22,7 @@ async function installIdOrNew() {
   return installId;
 }
 
-export type OnboardingStep = "welcome_shown" | "picked_first" | "signup_prompt" | "auth_opened" | "account_created" | "signed_in" | "welcome_done" | "apple_music_opened" | "apple_music_connected" | "apple_music_followed";
+export type OnboardingStep = "welcome_shown" | "picked_first" | "signup_prompt" | "auth_opened" | "account_created" | "signed_in" | "welcome_done" | "apple_music_opened" | "apple_music_connected" | "apple_music_followed" | "welcome_skipped" | "welcome_later";
 
 /** Anonymous onboarding step, so we can see where new fans stop. Never blocks the app. */
 export async function reportStep(step: OnboardingStep) {
