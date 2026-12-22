@@ -7,6 +7,7 @@ import { BrowseTiles } from "../../components/browse-tiles";
 import { Body, Button, Heading, Screen, State } from "../../components/ui";
 import { getEvents, getMyEvents, getMySales, getPresales } from "../../lib/api";
 import { useFollows } from "../../lib/follows";
+import { reportStep } from "../../lib/install";
 import { approximateCity } from "../../lib/location";
 import { buildRecap } from "../../lib/recap";
 import { countdownLabel, daysUntil, showDate } from "../../lib/time";
@@ -101,12 +102,36 @@ export default function Home() {
           <Text style={s.brand}>curva</Text>
           <Text style={s.headline}>Your live-event life, in one place.</Text>
           <Text style={s.sub}>Follow who you love once. Curva gets you to every presale on time, sends you to the official seller at face value, then helps you plan the night.</Text>
-          {!session ? (
+          {!session && !follows.length ? (
             <Pressable accessibilityRole="button" onPress={() => router.push("/auth")} style={s.cta}>
               <Text style={s.ctaText}>Get free presale reminders</Text>
             </Pressable>
           ) : null}
         </View>
+
+        {!session && follows.length ? (
+          // Picks made before signing in only live on this iPhone and get no alerts yet. Say so, and make the one step obvious.
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Your ${follows.length} picks are saved. Sign in to turn on their presale alerts.`}
+            onPress={() => {
+              void reportStep("auth_opened");
+              router.push("/auth");
+            }}
+            style={s.followCard}
+          >
+            <Text style={s.followTitle}>{follows.length === 1 ? "Your pick is saved" : `Your ${follows.length} picks are saved`}</Text>
+            <Text style={s.followSub} numberOfLines={2}>
+              {follows.slice(0, 3).map((f) => f.name).join(", ")}
+              {follows.length > 3 ? ` and ${follows.length - 3} more` : ""}
+            </Text>
+            <Text style={s.followSub}>Sign in to turn on their presale and on-sale alerts. Free, one tap with Sign in with Apple.</Text>
+            <View style={s.pendingCta}>
+              <Text style={s.pendingCtaText}>Turn on my alerts</Text>
+              <Ionicons name="chevron-forward" size={18} color="white" />
+            </View>
+          </Pressable>
+        ) : null}
 
         {follows.length < 10 ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Connect Apple Music and follow the artists you listen to" onPress={() => router.push("/apple-music")} style={s.musicCard}>
@@ -219,6 +244,8 @@ const s = StyleSheet.create({
   recapTitle: { fontFamily: "Manrope-ExtraBold", color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
   recapSub: { fontFamily: "Manrope-Regular", color: "#C9D3FF", fontSize: 15, lineHeight: 21 },
   followCard: { backgroundColor: "#FFD873", borderRadius: 16, padding: 18, gap: 4 },
+  pendingCta: { marginTop: space.sm, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: brand.navy, borderRadius: radius.control, paddingHorizontal: 18, minHeight: 44 },
+  pendingCtaText: { fontFamily: "Manrope-ExtraBold", color: "white", fontWeight: "800", fontSize: 15 },
   followTitle: { fontFamily: "Manrope-ExtraBold", color: "#0B1633", fontSize: 18, fontWeight: "800" },
   followSub: { fontFamily: "Manrope-Regular", color: "#0B1633", fontSize: 15, lineHeight: 21 },
   content: { padding: space.lg, paddingBottom: 120, gap: space.xl },
