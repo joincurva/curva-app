@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Body, Button, Screen, State, Title } from "../../components/ui";
 import { request } from "../../lib/api";
 import { useSession } from "../../lib/session";
+import { takeTicketPlanReturn } from "../../lib/ticket-plan-return";
+import { reportStep } from "../../lib/install";
 import type { User } from "../../lib/types";
 import { space } from "../../lib/theme";
 export default function NativeAuthExchange() {
@@ -14,13 +16,15 @@ export default function NativeAuthExchange() {
   );
   useEffect(() => {
     if (typeof token !== "string") return;
-    request<{ sessionToken: string; user: User }>("/api/auth/native-session", {
+    request<{ sessionToken: string; user: User; firstVerification?: boolean }>("/api/auth/native-session", {
       method: "POST",
       body: JSON.stringify({ token }),
     })
       .then(async (result) => {
         await setSession({ token: result.sessionToken, user: result.user });
-        router.replace("/welcome");
+        void reportStep(result.firstVerification ? "account_created" : "signed_in");
+        if (await takeTicketPlanReturn()) router.replace({ pathname: "/presales/[performer]", params: { performer: "bon-jovi" } });
+        else router.replace("/welcome");
       })
       .catch((x) =>
         setError(
