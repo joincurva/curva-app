@@ -1,9 +1,10 @@
-import { Alert, Share } from "react-native";
+import { Alert } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { markGoing, type GoingInput } from "./api";
 import { openOfficialTickets } from "./official";
 import { askForRatingAfterGoodMoment } from "./review";
+import { shareWithFriend } from "./share";
 
 /** The post a fan shares once they've got tickets. Links to the app so friends can join them. */
 export function goingShareText(event: GoingInput) {
@@ -34,7 +35,7 @@ export async function buyThenAsk(event: GoingInput, token?: string) {
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
             Alert.alert("Added to My Shows", "We'll stop sale reminders for this one and get your show day ready.", [
               { text: "Done", style: "cancel", onPress: () => void askForRatingAfterGoodMoment() },
-              { text: "Share that I'm going", onPress: () => void Share.share({ message: goingShareText(event) }).catch(() => undefined) },
+              { text: "Share that I'm going", onPress: () => void shareWithFriend("going", goingShareText(event)) },
               { text: "Open My Shows", onPress: () => { router.push("/(tabs)"); void askForRatingAfterGoodMoment(2500); } },
             ]);
           })

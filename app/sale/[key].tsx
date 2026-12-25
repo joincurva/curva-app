@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TicketHandoff } from "../../components/handoff";
@@ -12,6 +12,7 @@ import { openOfficialTickets } from "../../lib/official";
 import { buyThenAsk } from "../../lib/got-tickets";
 import { useSession } from "../../lib/session";
 import { saleShareText, useReminders } from "../../lib/remind";
+import { shareWithFriend } from "../../lib/share";
 import { brand, colors, radius, space } from "../../lib/theme";
 import { countdown, dayLabel, showDate, useNow } from "../../lib/time";
 import type { PresaleDate, PresaleWindow } from "../../lib/types";
@@ -70,10 +71,7 @@ export default function SaleScreen() {
     );
 
   const open = new Date(sale.start).getTime() <= now;
-  const share = () =>
-    void Share.share({
-      message: saleShareText(sale),
-    }).catch(() => undefined);
+  const share = () => void shareWithFriend("sale", saleShareText(sale));
 
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>

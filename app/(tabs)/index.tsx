@@ -10,6 +10,8 @@ import { useFollows } from "../../lib/follows";
 import { reportStep } from "../../lib/install";
 import { approximateCity } from "../../lib/location";
 import { buildRecap } from "../../lib/recap";
+import { saleShareText } from "../../lib/remind";
+import { shareWithFriend } from "../../lib/share";
 import { countdownLabel, daysUntil, showDate } from "../../lib/time";
 import { useSession } from "../../lib/session";
 import * as SecureStore from "expo-secure-store";
@@ -189,6 +191,16 @@ export default function Home() {
                 {mine.map((sale) => (
                   <SaleRow key={sale.key} title={sale.title} label={sale.label} when={`${day(sale.start, sale.timeZone)} · ${sale.time}`} onPress={() => router.push({ pathname: "/sale/[key]", params: { key: sale.key, title: sale.title } })} />
                 ))}
+                {/* Tickets are bought in groups: one tap to get a friend the same reminder for the next sale. */}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Send ${mine[0].title} to a friend`}
+                  onPress={() => void shareWithFriend("home", saleShareText(mine[0]))}
+                  style={({ pressed }) => [s.friend, pressed && { opacity: 0.8 }]}
+                >
+                  <Ionicons name="paper-plane-outline" size={18} color={brand.navy} />
+                  <Text style={s.friendText} numberOfLines={2}>Going with someone? Send them {mine[0].title}</Text>
+                </Pressable>
               </View>
             ) : (
               <View style={s.card}>
@@ -263,6 +275,8 @@ const s = StyleSheet.create({
   rowLabel: { fontFamily: "Manrope-Regular", fontSize: 13, color: colors.muted },
   rowWhen: { fontFamily: "Manrope-Bold", fontSize: 13, fontWeight: "700", color: colors.cobalt, textAlign: "right", maxWidth: 140 },
   more: { minHeight: 44, justifyContent: "center" },
+  friend: { marginTop: space.xs, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: brand.gold, borderRadius: radius.control, paddingHorizontal: 16, minHeight: 48 },
+  friendText: { flex: 1, fontFamily: "Manrope-ExtraBold", color: brand.navy, fontWeight: "800", fontSize: 15 },
   moreText: { fontFamily: "Manrope-Bold", color: colors.cobalt, fontWeight: "700", fontSize: 15 },
   foot: { fontFamily: "Manrope-Regular", fontSize: 12, color: colors.muted, textAlign: "center" },
 });

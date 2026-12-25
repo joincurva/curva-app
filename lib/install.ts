@@ -13,7 +13,7 @@ function uuid() {
   });
 }
 
-async function installIdOrNew() {
+export async function installIdOrNew() {
   let installId = await SecureStore.getItemAsync(KEY);
   if (!installId) {
     installId = uuid();
