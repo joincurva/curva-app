@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { State } from "../components/ui";
 import { getMyEvents } from "../lib/api";
 import { buildRecap, recapText } from "../lib/recap";
 import { useSession } from "../lib/session";
+import { shareWithFriend } from "../lib/share";
 import { brand, colors, radius, space } from "../lib/theme";
 import { showDate } from "../lib/time";
 
@@ -33,7 +34,7 @@ export default function Recap() {
           </Text>
         ) : null}
         {recap && recap.count ? (
-          <Pressable accessibilityRole="button" onPress={() => void Share.share({ message: recapText(recap) }).catch(() => undefined)} style={s.share}>
+          <Pressable accessibilityRole="button" onPress={() => void shareWithFriend("recap", recapText(recap))} style={s.share}>
             <Ionicons name="share-outline" size={18} color={brand.navy} />
             <Text style={s.shareText}>Share your year</Text>
           </Pressable>

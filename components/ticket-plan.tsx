@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from "react";
-import { Alert, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { FollowButton } from "./follow-button";
 import { isOfficialPlanUrl, ticketPlanShareUrl, type TicketPlan } from "../lib/ticket-plan";
 import { reportStep } from "../lib/install";
+import { shareWithFriend } from "../lib/share";
 import { brand, colors, radius, space } from "../lib/theme";
 
 function openSource(url: string, step?: "ticket_plan_registration_clicked" | "ticket_plan_venue_clicked") {
@@ -27,10 +28,9 @@ export function NativeTicketPlan({ plan }: { plan: TicketPlan }) {
     if (!viewed.current) { viewed.current = true; void reportStep("ticket_plan_viewed"); }
   }, []);
   const share = async () => {
-    try {
-      const result = await Share.share({ message: "Bon Jovi ticket plan: official registration, city-by-city sale details and sources.", url: ticketPlanShareUrl });
-      if (result.action === Share.sharedAction) void reportStep("ticket_plan_shared");
-    } catch { Alert.alert("Couldn't share", "Try again in a moment."); }
+    const outcome = await shareWithFriend("sale", `Bon Jovi ticket plan: official registration, city-by-city sale details and sources. ${ticketPlanShareUrl}`);
+    if (outcome === "sent") void reportStep("ticket_plan_shared");
+    if (outcome === "failed") Alert.alert("Couldn't share", "Try again in a moment.");
   };
   return <View style={s.section}>
     <Text style={s.heading} accessibilityRole="header">Your ticket plan</Text>

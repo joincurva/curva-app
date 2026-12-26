@@ -33,7 +33,9 @@ test("native ticket plan is rendered from the shared API with supported follow a
   assert.match(hub,/otherPlanSales/);
   assert.match(plan,/Official artist registration information/);
   assert.match(plan,/<FollowButton name="Bon Jovi" ticketPlan/);
-  assert.match(plan,/Share.sharedAction/);
+  assert.match(plan,/shareWithFriend\("sale"/);
+  assert.match(plan,/outcome === "sent"/);
+  assert.match(read("lib/share.ts"),/Share.sharedAction/);
   assert.match(plan,/isOfficialPlanUrl/);
 });
 test("ticket plan signup persists an intent and resumes the correct hub after all fan auth methods",()=>{
@@ -50,3 +52,5 @@ test("ticket plan signup persists an intent and resumes the correct hub after al
 });
 
 test("the native presale tab provides the reviewed plan even without provider matches",()=>{const p=read("app/(tabs)/presales.tsx");assert.match(p,/getPerformer\("bon-jovi"\)/);assert.match(p,/Open ticket plan/);assert.match(p,/isBonJoviSale\(sale\)/)});
+
+test("friend sharing is on Home and every share is counted",()=>{const sh=read("lib/share.ts");assert.match(sh,/\/api\/mobile\/share/);assert.match(sh,/Share\.sharedAction/);assert.doesNotMatch(sh,/JSON\.stringify\(\{[^}]*message/);const home=read("app/(tabs)/index.tsx");assert.match(home,/shareWithFriend\("home"/);assert.match(home,/Going with someone\?/);for(const p of["lib/remind.ts","lib/got-tickets.ts","app/sale/[key].tsx","app/show/[id].tsx","app/event/[id].tsx","app/recap.tsx"]){const f=read(p);assert.match(f,/shareWithFriend\(/);assert.doesNotMatch(f,/Share\.share\(/)}});

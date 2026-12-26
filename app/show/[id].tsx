@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getCompanion, getMyEvents, removeMyEvent } from "../../lib/api";
@@ -7,6 +7,7 @@ import { subscribeCalendar } from "../../lib/calendar";
 import { ShowNotes } from "../../components/show-notes";
 import { openOfficialTickets } from "../../lib/official";
 import { useSession } from "../../lib/session";
+import { shareWithFriend } from "../../lib/share";
 import { brand, colors, radius, space } from "../../lib/theme";
 import { countdownLabel, daysUntil, showDate } from "../../lib/time";
 import type { Companion, FanEvent } from "../../lib/types";
@@ -56,21 +57,20 @@ export default function ShowScreen() {
     );
   const days = daysUntil(show.event_date);
   const share = () =>
-    void Share.share({
-      message: `I'm going to ${show.event_name}${show.event_date ? ` on ${showDate(show.event_date)}` : ""}${show.venue_name ? ` at ${show.venue_name}` : ""}. Planning it on Curva: https://joincurva.com/get?src=share`,
-    }).catch(() => undefined);
+    void shareWithFriend("show", `I'm going to ${show.event_name}${show.event_date ? ` on ${showDate(show.event_date)}` : ""}${show.venue_name ? ` at ${show.venue_name}` : ""}. Planning it on Curva: https://joincurva.com/get?src=share`);
   // "Who's going with you?": send friends the show and the plan, so the night is easy to coordinate.
   const eventLink = show.provider === "ticketmaster" && show.provider_event_id ? `https://joincurva.com/events/${show.provider_event_id}` : undefined;
   const invite = () =>
-    void Share.share({
-      message: [
+    void shareWithFriend(
+      "invite",
+      [
         `Going to ${show.event_name}${show.event_date ? ` on ${showDate(show.event_date)}` : ""}${show.venue_name ? ` at ${show.venue_name}` : ""}? Let's plan it together.`,
         eventLink ? `Show details: ${eventLink}` : undefined,
         "I'm using Curva for directions, the forecast and venue rules. It's free: https://joincurva.com/get?src=invite",
       ]
         .filter(Boolean)
         .join("\n\n"),
-    }).catch(() => undefined);
+    );
   const remove = () =>
     Alert.alert("Remove from My Shows?", show.event_name, [
       { text: "Keep it", style: "cancel" },

@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TicketHandoff } from "../../components/handoff";
@@ -10,6 +10,7 @@ import { Body, Title } from "../../components/ui";
 import { officialTicketUrl } from "../../lib/official";
 import { buyThenAsk } from "../../lib/got-tickets";
 import { useSession } from "../../lib/session";
+import { shareWithFriend } from "../../lib/share";
 import type { Event } from "../../lib/types";
 import { brand, colors, radius, space } from "../../lib/theme";
 
@@ -42,10 +43,7 @@ export default function EventDetail() {
   // Who's playing, so a fan can follow them from any event (add-ons like parking aren't performers).
   const performers = [...new Set(event.providerAttractionNames ?? [])].filter((name) => !/parking|tour|suite|add-?on|pre[- ]?game|hospitality|experience/i.test(name)).slice(0, 2);
   const followKind = /sport/i.test(event.category) ? "team" : /theat/i.test(event.category) ? "show" : "artist";
-  const share = () =>
-    void Share.share({
-      message: `${event.name} · ${when} · ${event.venue}, ${event.city}. Found it on Curva: https://joincurva.com`,
-    }).catch(() => undefined);
+  const share = () => void shareWithFriend("event", `${event.name} · ${when} · ${event.venue}, ${event.city}. Found it on Curva: https://joincurva.com`);
   const alert = () =>
     router.push({
       pathname: "/(tabs)/alerts",
