@@ -9,6 +9,7 @@ import { router } from "expo-router";
 import { reportStep } from "../lib/install";
 import { hasPendingFollows } from "../lib/follows";
 import { clearTicketPlanReturn, takeTicketPlanReturn } from "../lib/ticket-plan-return";
+import { clearReminderReturn, takeReminderReturn } from "../lib/reminder-return";
 import { useSession } from "../lib/session";
 import { Body, Button, Input, Screen, Title } from "../components/ui";
 import { request } from "../lib/api";
@@ -37,6 +38,12 @@ export default function Auth() {
   }, []);
 
   const finishAuth = async (created: boolean) => {
+    const pendingReminder = await takeReminderReturn();
+    if (pendingReminder) {
+      await clearTicketPlanReturn();
+      router.replace({ pathname: "/sale/[key]", params: { key: pendingReminder.saleKey, title: pendingReminder.title, confirmEventId: pendingReminder.eventId } });
+      return;
+    }
     if (await takeTicketPlanReturn()) {
       router.replace({ pathname: "/presales/[performer]", params: { performer: "bon-jovi" } });
       return;
@@ -200,7 +207,7 @@ export default function Auth() {
           <Text style={s.link}>{creating ? "Already have an account? Sign in" : "New to Curva? Create a free account"}</Text>
         </Pressable>
 
-        <Button variant="secondary" label="Not now" onPress={() => { void clearTicketPlanReturn(); router.back(); }} />
+        <Button variant="secondary" label="Not now" onPress={() => { void clearTicketPlanReturn(); void clearReminderReturn(); router.back(); }} />
 
         {codeOpen ? (
           <View style={s.review}>

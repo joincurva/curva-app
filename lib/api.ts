@@ -77,12 +77,12 @@ export const getPresales = (query = "") =>
   request<{ sales: import("./types").PresaleWindow[]; source: string }>(
     `/api/presales${query ? `?q=${encodeURIComponent(query)}` : ""}`,
   );
-/** Saves a sale reminder for this show: Curva emails the day before and right before the queue opens. */
+/** Explicitly enable sale reminders for this show. Confirm the response and saved event before showing success. */
 export const saveSaleReminder = (
   date: import("./types").PresaleDate,
   token: string,
 ) =>
-  request<unknown>(
+  request<import("./reminder-state").ReminderSaveResponse>(
     "/api/fan-events",
     {
       method: "POST",
@@ -97,6 +97,7 @@ export const saveSaleReminder = (
         state: "SAVED",
         source: "fan-declared",
         sourceReference: "app-presales",
+        reminderIntent: "enable",
       }),
     },
     token,

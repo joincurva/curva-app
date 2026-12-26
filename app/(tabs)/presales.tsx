@@ -22,8 +22,8 @@ function openSale(sale: PresaleWindow) {
   router.push({ pathname: "/sale/[key]", params: { key: sale.key, title: sale.title, sale: JSON.stringify(sale) } });
 }
 
-function Window({ sale }: { sale: PresaleWindow }) {
-  const { saved, remind } = useReminders();
+function Window({ sale, reminders }: { sale: PresaleWindow; reminders: ReturnType<typeof useReminders> }) {
+  const { saved, checking, remind } = reminders;
   const now = useNow(sale.start);
   return (
     <View style={s.card}>
@@ -50,6 +50,8 @@ function Window({ sale }: { sale: PresaleWindow }) {
       </Pressable>
       {sale.dates.map((date) => {
         const state = saved[date.id];
+        const opened = Date.parse(sale.start) <= now;
+        const disabled = checking || state === "saving" || state === "on" || state === "not-watching";
         return (
           <View key={date.id} style={s.date}>
             <View style={s.dateText}>
@@ -60,11 +62,11 @@ function Window({ sale }: { sale: PresaleWindow }) {
               </Text>
             </View>
             <View style={s.actions}>
-              <Pressable
+              {!opened ? <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Remind me about ${date.name} on ${showDate(date.date)}`}
-                accessibilityState={{ disabled: state !== undefined, checked: state === "on" }}
-                disabled={state !== undefined}
+                accessibilityState={{ disabled, checked: state === "on" }}
+                disabled={disabled}
                 onPress={() => void remind(date, sale)}
                 style={[s.remind, state === "on" && s.remindOn]}
               >
@@ -74,9 +76,9 @@ function Window({ sale }: { sale: PresaleWindow }) {
                   color={state === "on" ? brand.navy : "white"}
                 />
                 <Text style={[s.remindText, state === "on" && s.remindTextOn]}>
-                  {state === "on" ? "Reminder on" : state === "saving" ? "Saving…" : "Remind me"}
+                  {checking ? "Checking…" : state === "on" ? "Reminder saved" : state === "saving" ? "Saving…" : state === "off" ? "Enable reminders" : state === "not-watching" ? "Not watching" : "Remind me"}
                 </Text>
-              </Pressable>
+              </Pressable> : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Sale details for ${date.name}`}
@@ -94,6 +96,7 @@ function Window({ sale }: { sale: PresaleWindow }) {
 }
 
 export default function Presales() {
+  const reminders = useReminders();
   const [query, setQuery] = useState("");
   const [sales, setSales] = useState<PresaleWindow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,7 +140,7 @@ export default function Presales() {
                 </Text>
               </View>
             ) : null}
-            <Window sale={item} />
+            <Window sale={item} reminders={reminders} />
           </>
         )}
         ItemSeparatorComponent={() => <View style={{ height: space.md }} />}

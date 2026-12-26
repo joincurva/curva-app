@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useFollows } from "../lib/follows";
 import { rememberTicketPlanReturn } from "../lib/ticket-plan-return";
+import { clearReminderReturn } from "../lib/reminder-return";
 import { reportStep } from "../lib/install";
 import { noteGoodMoment } from "../lib/review";
 import type { Follow } from "../lib/types";
@@ -21,6 +22,7 @@ export function FollowButton({ name, onDark = false, compact = false, kind = "ar
       setBusy(true);
       try {
         await follow(name, kind, "bon-jovi-ticket-plan");
+        await clearReminderReturn();
         await rememberTicketPlanReturn();
         void reportStep("ticket_plan_signup_clicked");
         void reportStep("auth_opened");

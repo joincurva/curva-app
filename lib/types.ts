@@ -79,6 +79,7 @@ export type FanEvent = {
   city: string | null;
   official_url: string | null;
   lifecycle_state: string;
+  reminders_enabled?: boolean;
   change_kind: string | null;
   previous_event_date: string | null;
   memory_note?: string | null;
