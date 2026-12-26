@@ -5,6 +5,8 @@ import { Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { State } from "../../components/ui";
 import { FollowButton } from "../../components/follow-button";
+import { NativeTicketPlan } from "../../components/ticket-plan";
+import { otherPlanSales, ticketPlanFor, withoutPlanDates } from "../../lib/ticket-plan";
 import { getPerformer } from "../../lib/api";
 import { brand, colors, radius, space } from "../../lib/theme";
 import { countdown, dayLabel, showDate, useNow } from "../../lib/time";
@@ -18,6 +20,8 @@ export default function PerformerHub() {
   const now = useNow();
   useEffect(() => {
     let live = true;
+    setData(undefined);
+    setError("");
     getPerformer(performer)
       .then((r) => live && setData(r))
       .catch(() => live && setError("none"));
@@ -25,9 +29,12 @@ export default function PerformerHub() {
       live = false;
     };
   }, [performer]);
+  const plan = useMemo(() => ticketPlanFor(data?.ticketPlan, performer), [data, performer]);
+  const dates = useMemo(() => withoutPlanDates(data?.dates ?? [], plan), [data, plan]);
+  const sales = useMemo(() => otherPlanSales(data?.sales ?? [], plan), [data, plan]);
   const nearest = useMemo(
-    () => (data?.dates ?? []).filter((d) => d.milesAway != null).sort((a, b) => (a.milesAway ?? 0) - (b.milesAway ?? 0)).slice(0, 3),
-    [data],
+    () => dates.filter((d) => d.milesAway != null).sort((a, b) => (a.milesAway ?? 0) - (b.milesAway ?? 0)).slice(0, 3),
+    [dates],
   );
   const fallbackName = decodeURIComponent(performer).replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   const name = data?.name ?? givenName ?? fallbackName;
@@ -42,10 +49,10 @@ export default function PerformerHub() {
       <View style={s.band}>
         <Text style={s.title} accessibilityRole="header">{name}</Text>
         <Text style={s.sub}>
-          {data ? `${data.dates.length} upcoming date${data.dates.length === 1 ? "" : "s"} on official listings` : "Official dates and sales"}
+          {plan ? "Official registration, city-by-city timing and venue information" : data ? `${data.dates.length} upcoming date${data.dates.length === 1 ? "" : "s"} on official listings` : "Official dates and sales"}
         </Text>
-        <FollowButton name={name} kind={kind} onDark />
-        {officialUrl ? (
+        {!plan ? <FollowButton name={name} kind={kind} onDark /> : null}
+        {officialUrl && !plan ? (
           <Pressable accessibilityRole="link" onPress={openOfficial} style={s.officialLink}>
             <Text style={s.officialText}>Official tickets</Text>
             <Ionicons name="open-outline" size={15} color={brand.gold} />
@@ -55,10 +62,12 @@ export default function PerformerHub() {
 
       {error ? <State kind="empty" message={`No dates on official listings Curva can read right now. Follow ${name} and Curva tells you the moment new dates or sales are announced${officialUrl ? ", or tap Official tickets for the full schedule" : ""}.`} /> : !data ? <State kind="loading" message="Loading official dates…" /> : null}
 
-      {data?.sales.length ? (
+      {plan ? <NativeTicketPlan plan={plan} /> : null}
+
+      {sales.length ? (
         <View style={s.section}>
-          <Text style={s.h2}>Official sales</Text>
-          {data.sales.map((sale) => (
+          <Text style={s.h2}>{plan ? "Other Ticketmaster sales" : "Official sales"}</Text>
+          {sales.map((sale) => (
             <Pressable
               key={sale.key}
               accessibilityRole="button"
@@ -82,16 +91,16 @@ export default function PerformerHub() {
         </View>
       ) : null}
 
-      {data?.dates.length ? (
+      {dates.length ? (
         <View style={s.section}>
-          <Text style={s.h2}>All dates</Text>
-          {data.dates.map((d) => <DateRow key={d.id} d={d} onPress={() => openDate(d)} />)}
+          <Text style={s.h2}>{plan ? "Other upcoming dates" : "All dates"}</Text>
+          {dates.map((d) => <DateRow key={d.id} d={d} onPress={() => openDate(d)} />)}
         </View>
-      ) : data ? (
+      ) : data && !plan ? (
         <State kind="empty" message={`No upcoming dates listed right now. Follow ${name} and Curva tells you the moment new dates are announced.`} />
       ) : null}
 
-      <Text style={s.foot}>From Ticketmaster&apos;s official listings. Curva isn&apos;t affiliated with {name}.</Text>
+      <Text style={s.foot}>{plan ? "Ticket plan uses reviewed official sources. Other dates come from Ticketmaster." : "From Ticketmaster’s official listings."} Curva isn&apos;t affiliated with {name}.</Text>
     </ScrollView>
   );
 }

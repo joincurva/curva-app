@@ -11,18 +11,19 @@ import { router } from "expo-router";
 import { Body, Button, Input, Screen, State, Title } from "../../components/ui";
 import { FollowButton } from "../../components/follow-button";
 import { Ionicons } from "@expo/vector-icons";
-import { getPresales, searchPerformers, type PerformerMatch } from "../../lib/api";
+import { getPerformer, getPresales, searchPerformers, type PerformerMatch } from "../../lib/api";
 import { useReminders } from "../../lib/remind";
 import { countdown, dayLabel, showDate, useNow } from "../../lib/time";
 import { brand, colors, radius, space } from "../../lib/theme";
+import { isBonJoviSale, otherPlanSales, ticketPlanFor, type TicketPlan } from "../../lib/ticket-plan";
 import type { PresaleWindow } from "../../lib/types";
 
 function openSale(sale: PresaleWindow) {
   router.push({ pathname: "/sale/[key]", params: { key: sale.key, title: sale.title, sale: JSON.stringify(sale) } });
 }
 
-function Window({ sale }: { sale: PresaleWindow }) {
-  const { saved, remind } = useReminders();
+function Window({ sale, reminders }: { sale: PresaleWindow; reminders: ReturnType<typeof useReminders> }) {
+  const { saved, checking, remind } = reminders;
   const now = useNow(sale.start);
   return (
     <View style={s.card}>
@@ -49,6 +50,8 @@ function Window({ sale }: { sale: PresaleWindow }) {
       </Pressable>
       {sale.dates.map((date) => {
         const state = saved[date.id];
+        const opened = Date.parse(sale.start) <= now;
+        const disabled = checking || state === "saving" || state === "on" || state === "not-watching";
         return (
           <View key={date.id} style={s.date}>
             <View style={s.dateText}>
@@ -59,11 +62,11 @@ function Window({ sale }: { sale: PresaleWindow }) {
               </Text>
             </View>
             <View style={s.actions}>
-              <Pressable
+              {!opened ? <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Remind me about ${date.name} on ${showDate(date.date)}`}
-                accessibilityState={{ disabled: state !== undefined, checked: state === "on" }}
-                disabled={state !== undefined}
+                accessibilityState={{ disabled, checked: state === "on" }}
+                disabled={disabled}
                 onPress={() => void remind(date, sale)}
                 style={[s.remind, state === "on" && s.remindOn]}
               >
@@ -73,9 +76,9 @@ function Window({ sale }: { sale: PresaleWindow }) {
                   color={state === "on" ? brand.navy : "white"}
                 />
                 <Text style={[s.remindText, state === "on" && s.remindTextOn]}>
-                  {state === "on" ? "Reminder on" : state === "saving" ? "Saving…" : "Remind me"}
+                  {checking ? "Checking…" : state === "on" ? "Reminder saved" : state === "saving" ? "Saving…" : state === "off" ? "Enable reminders" : state === "not-watching" ? "Not watching" : "Remind me"}
                 </Text>
-              </Pressable>
+              </Pressable> : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Sale details for ${date.name}`}
@@ -93,18 +96,22 @@ function Window({ sale }: { sale: PresaleWindow }) {
 }
 
 export default function Presales() {
+  const reminders = useReminders();
   const [query, setQuery] = useState("");
   const [sales, setSales] = useState<PresaleWindow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [match, setMatch] = useState<PerformerMatch>();
+  const [ticketPlan, setTicketPlan] = useState<TicketPlan>();
   const load = useCallback(async (q = "") => {
     setLoading(true);
     setError("");
     try {
       // A search for an artist, team or show leads with them, even when no new sale is opening soon.
-      const [r, m] = await Promise.all([getPresales(q), q.trim().length >= 2 ? searchPerformers(q.trim()).catch(() => ({ matches: [] })) : Promise.resolve({ matches: [] as PerformerMatch[] })]);
-      setSales(r.sales);
+      const [r, m, pilot] = await Promise.all([getPresales(q).catch((x) => { setError(x instanceof Error ? x.message : "The presale calendar could not load."); return undefined; }), q.trim().length >= 2 ? searchPerformers(q.trim()).catch(() => ({ matches: [] })) : Promise.resolve({ matches: [] as PerformerMatch[] }), getPerformer("bon-jovi").catch(() => undefined)]);
+      const plan = ticketPlanFor(pilot?.ticketPlan, "bon-jovi");
+      setTicketPlan(plan);
+      setSales((r?.sales ?? []).flatMap((sale) => plan && isBonJoviSale(sale) ? otherPlanSales([sale], plan) : [sale]));
       setMatch(m.matches.find((x) => x.name.toLowerCase().startsWith(q.trim().toLowerCase())));
     } catch (x) {
       setError(x instanceof Error ? x.message : "The presale calendar could not load.");
@@ -116,6 +123,7 @@ export default function Presales() {
     const timer = setTimeout(() => void load(), 0);
     return () => clearTimeout(timer);
   }, [load]);
+  const planMatches = ticketPlan && (!query.trim() || "bon jovi".includes(query.trim().toLowerCase()) || ticketPlan.cities.some((c) => c.city.toLowerCase().includes(query.trim().toLowerCase())));
   return (
     <Screen>
       <FlatList
@@ -132,7 +140,7 @@ export default function Presales() {
                 </Text>
               </View>
             ) : null}
-            <Window sale={item} />
+            <Window sale={item} reminders={reminders} />
           </>
         )}
         ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
@@ -143,8 +151,7 @@ export default function Presales() {
             <View style={s.band}>
               <Text style={s.bandTitle}>Presales</Text>
               <Text style={s.bandBody}>
-                Every official presale and on-sale in the next 30 days, in the venue&apos;s local time. Buy at face value
-                from the official seller.
+                Supported official presales and on-sales in the next 30 days, in the venue&apos;s local time. Confirm ticket prices and access on the official page.
               </Text>
             </View>
             <Input
@@ -156,7 +163,12 @@ export default function Presales() {
               returnKeyType="search"
             />
             <Button label="Search" variant="secondary" onPress={() => void load(query)} disabled={loading} />
-            {match && !loading ? (
+            {planMatches ? <View style={s.card}>
+              <Text style={s.title} accessibilityRole="header">Bon Jovi 2027 ticket plan</Text>
+              <Text style={s.matchMeta}>Check registration and official city-specific sale details, even if a provider listing is missing.</Text>
+              <Button label="Open ticket plan" onPress={() => router.push({ pathname: "/presales/[performer]", params: { performer: "bon-jovi" } })} />
+            </View> : null}
+            {match && !loading && !(ticketPlan && match.slug === "bon-jovi") ? (
               <View style={s.match}>
                 <Text style={s.matchName}>{match.name}</Text>
                 <Text style={s.matchMeta}>
@@ -181,7 +193,7 @@ export default function Presales() {
           ) : error ? (
             <State kind="error" message={error} onRetry={() => void load(query)} />
           ) : (
-            <State kind="empty" message={match ? `No new ${match.name} sales are opening in the next 30 days.` : "No official sales match that search in the next 30 days."} />
+            <State kind="empty" message={planMatches ? "No other supported sale windows in the next 30 days." : match ? `No new ${match.name} sales are opening in the next 30 days.` : "No official sales match that search in the next 30 days."} />
           )
         }
         ListFooterComponent={

@@ -8,6 +8,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { reportStep } from "../lib/install";
 import { hasPendingFollows } from "../lib/follows";
+import { clearTicketPlanReturn, takeTicketPlanReturn } from "../lib/ticket-plan-return";
+import { clearReminderReturn, takeReminderReturn } from "../lib/reminder-return";
 import { useSession } from "../lib/session";
 import { Body, Button, Input, Screen, Title } from "../components/ui";
 import { request } from "../lib/api";
@@ -35,6 +37,20 @@ export default function Auth() {
     if (enabled && Platform.OS === "ios") void AppleAuthentication.isAvailableAsync().then(setAppleReady).catch(() => setAppleReady(false));
   }, []);
 
+  const finishAuth = async (created: boolean) => {
+    const pendingReminder = await takeReminderReturn();
+    if (pendingReminder) {
+      await clearTicketPlanReturn();
+      router.replace({ pathname: "/sale/[key]", params: { key: pendingReminder.saleKey, title: pendingReminder.title, confirmEventId: pendingReminder.eventId } });
+      return;
+    }
+    if (await takeTicketPlanReturn()) {
+      router.replace({ pathname: "/presales/[performer]", params: { performer: "bon-jovi" } });
+      return;
+    }
+    router.replace(created && !(await hasPendingFollows()) ? "/welcome" : "/");
+  };
+
   // Sign in with Apple: one tap with Face ID, no email to wait for. Works for new and returning fans.
   const signInWithApple = async () => {
     setMessage("");
@@ -52,7 +68,7 @@ export default function Auth() {
       });
       await setSession({ token: r.sessionToken, user: r.user });
       void reportStep(r.created ? "account_created" : "signed_in");
-      router.replace(r.created && !(await hasPendingFollows()) ? "/welcome" : "/");
+      await finishAuth(r.created);
     } catch (x) {
       const code = (x as { code?: string }).code;
       if (code === "ERR_REQUEST_CANCELED") return;
@@ -82,7 +98,7 @@ export default function Auth() {
       const r = await request<{ sessionToken: string; user: { id: string; email: string; displayName?: string } }>("/api/auth/native-session", { method: "POST", body: JSON.stringify({ token }) });
       await setSession({ token: r.sessionToken, user: r.user });
       void reportStep(read("created") ? "account_created" : "signed_in");
-      router.replace(read("created") && !(await hasPendingFollows()) ? "/welcome" : "/");
+      await finishAuth(Boolean(read("created")));
     } catch {
       setMessage("Google sign-in didn't complete. Try again, or use email.");
     } finally {
@@ -191,7 +207,7 @@ export default function Auth() {
           <Text style={s.link}>{creating ? "Already have an account? Sign in" : "New to Curva? Create a free account"}</Text>
         </Pressable>
 
-        <Button variant="secondary" label="Not now" onPress={() => router.back()} />
+        <Button variant="secondary" label="Not now" onPress={() => { void clearTicketPlanReturn(); void clearReminderReturn(); router.back(); }} />
 
         {codeOpen ? (
           <View style={s.review}>

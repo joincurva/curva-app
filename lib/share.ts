@@ -25,8 +25,11 @@ export async function shareWithFriend(surface: ShareSurface, message: string) {
   void reportShare(surface, "opened");
   try {
     const result = await Share.share({ message });
-    void reportShare(surface, result.action === Share.sharedAction ? "sent" : "dismissed");
+    const outcome = result.action === Share.sharedAction ? "sent" : "dismissed";
+    void reportShare(surface, outcome);
+    return outcome;
   } catch {
-    // The fan closed the sheet or sharing isn't available; nothing to do.
+    // Sharing failed; callers can offer a retry, never treat this as sent.
+    return "failed" as const;
   }
 }

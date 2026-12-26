@@ -77,12 +77,12 @@ export const getPresales = (query = "") =>
   request<{ sales: import("./types").PresaleWindow[]; source: string }>(
     `/api/presales${query ? `?q=${encodeURIComponent(query)}` : ""}`,
   );
-/** Saves a sale reminder for this show: Curva emails the day before and right before the queue opens. */
+/** Explicitly enable sale reminders for this show. Confirm the response and saved event before showing success. */
 export const saveSaleReminder = (
   date: import("./types").PresaleDate,
   token: string,
 ) =>
-  request<unknown>(
+  request<import("./reminder-state").ReminderSaveResponse>(
     "/api/fan-events",
     {
       method: "POST",
@@ -97,6 +97,7 @@ export const saveSaleReminder = (
         state: "SAVED",
         source: "fan-declared",
         sourceReference: "app-presales",
+        reminderIntent: "enable",
       }),
     },
     token,
@@ -142,8 +143,8 @@ export const removeMyEvent = (id: string, token: string) =>
   request<{ removed: boolean }>(`/api/fan-events?id=${encodeURIComponent(id)}`, { method: "DELETE" }, token);
 
 export const getFollows = (token: string) => request<{ follows: import("./types").Follow[] }>("/api/follows", {}, token);
-export const followName = (name: string, token: string, kind: import("./types").Follow["kind"] = "artist") =>
-  request<{ following: boolean; name: string }>("/api/follows", { method: "POST", body: JSON.stringify({ name, kind }) }, token);
+export const followName = (name: string, token: string, kind: import("./types").Follow["kind"] = "artist", context?: "bon-jovi-ticket-plan") =>
+  request<{ following: boolean; name: string }>("/api/follows", { method: "POST", body: JSON.stringify({ name, kind, ...(context ? { context, platform: "ios" } : {}) }) }, token);
 export const unfollowName = (name: string, token: string) =>
   request<{ removed: boolean }>(`/api/follows?name=${encodeURIComponent(name)}`, { method: "DELETE" }, token);
 

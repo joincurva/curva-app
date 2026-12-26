@@ -1,3 +1,5 @@
+import type { TicketPlan } from "./ticket-plan";
+
 export type Event = {
   id: string;
   name: string;
@@ -77,6 +79,7 @@ export type FanEvent = {
   city: string | null;
   official_url: string | null;
   lifecycle_state: string;
+  reminders_enabled?: boolean;
   change_kind: string | null;
   previous_event_date: string | null;
   memory_note?: string | null;
@@ -87,7 +90,7 @@ export type FanEvent = {
 /** States that mean the fan has tickets or is going. */
 export const GOING_STATES = ["MARKED_GOING", "PLANNING", "PURCHASE_CONFIRMED", "EVENT_DAY"] as const;
 
-export type Follow = { name: string; name_key: string; kind: "artist" | "team" | "show" | "venue"; created_at: string };
+export type Follow = { name: string; name_key: string; kind: "artist" | "team" | "show" | "venue"; created_at: string; context?: "bon-jovi-ticket-plan" };
 
 export type Companion = {
   id: string; name: string; date: string; time?: string; timeZone?: string;
@@ -99,6 +102,6 @@ export type Companion = {
 };
 
 export type PerformerDate = { id: string; name: string; date: string; time?: string; venue: string; city: string; region?: string; officialUrl?: string; saleStatus: string; milesAway?: number };
-export type Performer = { name: string; slug: string; dates: PerformerDate[]; sales: PresaleWindow[] };
+export type Performer = { name: string; slug: string; dates: PerformerDate[]; sales: PresaleWindow[]; ticketPlan?: TicketPlan };
 
 export type PresaleSignup = { id: string; title: string; provider_event_id: string | null; signup_url: string | null; signup_closes_at: string | null; presale_opens_at: string | null; status: "to-do" | "registered" | "got-code"; note: string | null };
