@@ -4,7 +4,7 @@ import { config } from "./config";
 import { installIdOrNew } from "./install";
 
 /** Where in the app a fan opened the share sheet. Kept short so the website can count each place. */
-export type ShareSurface = "reminder" | "sale" | "home" | "going" | "show" | "invite" | "event" | "recap";
+export type ShareSurface = "reminder" | "sale" | "home" | "going" | "show" | "invite" | "event" | "recap" | "ticket-mission";
 
 /** Anonymous: which share button was used and whether the fan sent it. No message, contact or app they picked. */
 async function reportShare(surface: ShareSurface, outcome: "opened" | "sent" | "dismissed") {

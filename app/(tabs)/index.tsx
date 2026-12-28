@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "r
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { EventCard } from "../../components/event-card";
+import { TicketMissionHome } from "../../components/ticket-mission-home";
 import { BrowseTiles } from "../../components/browse-tiles";
 import { Body, Button, Heading, Screen, State } from "../../components/ui";
 import { getEvents, getMyEvents, getMySales, getPresales } from "../../lib/api";
@@ -102,14 +103,11 @@ export default function Home() {
       <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading && soon.length > 0} onRefresh={() => void load()} />}>
         <View style={s.band}>
           <Text style={s.brand}>curva</Text>
-          <Text style={s.headline}>Your live-event life, in one place.</Text>
-          <Text style={s.sub}>Follow who you love once. Curva gets you to every presale on time, sends you to the official seller at face value, then helps you plan the night.</Text>
-          {!session && !follows.length ? (
-            <Pressable accessibilityRole="button" onPress={() => router.push("/auth")} style={s.cta}>
-              <Text style={s.ctaText}>Get free presale reminders</Text>
-            </Pressable>
-          ) : null}
+          <Text style={s.headline}>The smarter way to get tickets.</Text>
+          <Text style={s.sub}>Make a plan for the event you want, check official sale information, and get ready for the night.</Text>
         </View>
+
+        <TicketMissionHome />
 
         {!session && follows.length ? (
           // Picks made before signing in only live on this iPhone and get no alerts yet. Say so, and make the one step obvious.

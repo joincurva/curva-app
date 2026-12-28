@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Body, Button, Screen, State, Title } from "../../components/ui";
 import { request } from "../../lib/api";
 import { useSession } from "../../lib/session";
+import { clearMissionReturn, takeMissionReturn } from "../../lib/ticket-mission-return";
 import { clearTicketPlanReturn, takeTicketPlanReturn } from "../../lib/ticket-plan-return";
 import { takeReminderReturn } from "../../lib/reminder-return";
 import { reportStep } from "../../lib/install";
@@ -27,9 +28,16 @@ export default function NativeAuthExchange() {
         const pendingReminder = await takeReminderReturn();
         if (pendingReminder) {
           await clearTicketPlanReturn();
+          await clearMissionReturn();
           router.replace({ pathname: "/sale/[key]", params: { key: pendingReminder.saleKey, title: pendingReminder.title, confirmEventId: pendingReminder.eventId } });
-        } else if (await takeTicketPlanReturn()) router.replace({ pathname: "/presales/[performer]", params: { performer: "bon-jovi" } });
-        else router.replace("/welcome");
+        } else if (await takeTicketPlanReturn()) {
+          await clearMissionReturn();
+          router.replace({ pathname: "/presales/[performer]", params: { performer: "bon-jovi" } });
+        } else {
+          const mission = await takeMissionReturn();
+          if (mission) router.replace({ pathname: "/ticket-missions", params: mission });
+          else router.replace("/welcome");
+        }
       })
       .catch((x) =>
         setError(

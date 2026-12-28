@@ -38,6 +38,7 @@ export default function Root() {
           <Stack.Screen name="event/[id]" options={{ title: "", headerBackTitle: "Back" }} />
           <Stack.Screen name="sale/[key]" options={{ title: "", headerBackTitle: "Back" }} />
           <Stack.Screen name="show/[id]" options={{ title: "", headerBackTitle: "Back" }} />
+          <Stack.Screen name="ticket-missions" options={{ title: "Ticket plans", headerBackTitle: "Back" }} />
           <Stack.Screen name="recap" options={{ title: "", headerBackTitle: "Back" }} />
           <Stack.Screen name="apple-music" options={{ title: "", headerBackTitle: "Back" }} />
           <Stack.Screen name="browse/[section]" options={{ title: "", headerBackTitle: "Back" }} />

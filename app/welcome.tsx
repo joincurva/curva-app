@@ -141,9 +141,12 @@ export default function Welcome() {
       </Pressable>
       <View style={s.band}>
         <Text style={s.brand}>curva</Text>
-        <Text style={s.title} accessibilityRole="header">Never miss a presale</Text>
+        <Text style={s.title} accessibilityRole="header">The smarter way to get tickets</Text>
         <Text style={s.sub}>Tap Remind me on any sale, or follow who you love. Free, and tickets come from the official seller at face value.</Text>
       </View>
+      <Pressable accessibilityRole="button" onPress={() => { void markOnboarded().then(() => router.replace("/ticket-missions")); }} style={s.done}>
+        <Text style={s.doneText}>What tickets are you trying to get?</Text>
+      </Pressable>
       <Pressable accessibilityRole="button" onPress={() => router.push("/apple-music")} style={s.music}>
         <Ionicons name="musical-notes" size={20} color={brand.navy} />
         <Text style={s.musicText}>Connect Apple Music</Text>
