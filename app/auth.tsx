@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { reportStep } from "../lib/install";
 import { hasPendingFollows } from "../lib/follows";
+import { clearMissionReturn, takeMissionReturn } from "../lib/ticket-mission-return";
 import { clearTicketPlanReturn, takeTicketPlanReturn } from "../lib/ticket-plan-return";
 import { clearReminderReturn, takeReminderReturn } from "../lib/reminder-return";
 import { useSession } from "../lib/session";
@@ -41,13 +42,17 @@ export default function Auth() {
     const pendingReminder = await takeReminderReturn();
     if (pendingReminder) {
       await clearTicketPlanReturn();
+      await clearMissionReturn();
       router.replace({ pathname: "/sale/[key]", params: { key: pendingReminder.saleKey, title: pendingReminder.title, confirmEventId: pendingReminder.eventId } });
       return;
     }
     if (await takeTicketPlanReturn()) {
+      await clearMissionReturn();
       router.replace({ pathname: "/presales/[performer]", params: { performer: "bon-jovi" } });
       return;
     }
+    const mission = await takeMissionReturn();
+    if (mission) { router.replace({ pathname: "/ticket-missions", params: mission }); return; }
     router.replace(created && !(await hasPendingFollows()) ? "/welcome" : "/");
   };
 
@@ -116,7 +121,7 @@ export default function Auth() {
         body: JSON.stringify({ email: email.trim(), code: code.trim() }),
       });
       await setSession({ token: r.sessionToken, user: r.user });
-      router.replace("/welcome");
+      await finishAuth(false);
     } catch (x) {
       setMessage(x instanceof Error ? x.message : "That code isn't valid.");
     } finally {
@@ -150,6 +155,10 @@ export default function Auth() {
       setBusy(false);
     }
   };
+
+  if (config.qaReadOnly) return (
+    <Screen><ScrollView contentContainerStyle={s.content}><Title>Curva QA — preview only</Title><Body>Sign-in, account changes and real notifications are disabled in this test build. You can explore the ticket plan without an account.</Body><Button label="Back to testing" onPress={() => router.back()} /></ScrollView></Screen>
+  );
 
   return (
     <Screen>
@@ -207,7 +216,7 @@ export default function Auth() {
           <Text style={s.link}>{creating ? "Already have an account? Sign in" : "New to Curva? Create a free account"}</Text>
         </Pressable>
 
-        <Button variant="secondary" label="Not now" onPress={() => { void clearTicketPlanReturn(); void clearReminderReturn(); router.back(); }} />
+        <Button variant="secondary" label="Not now" onPress={() => { void clearTicketPlanReturn(); void clearReminderReturn(); void clearMissionReturn(); router.back(); }} />
 
         {codeOpen ? (
           <View style={s.review}>
@@ -239,3 +248,4 @@ const s = StyleSheet.create({
   smallLink: { fontFamily: "Manrope-Bold", color: colors.cobalt, fontWeight: "700", fontSize: 13 },
   divider: { fontFamily: "Manrope-SemiBold", color: colors.muted, fontSize: 14, fontWeight: "600", textAlign: "center", marginTop: space.sm },
 });
+

@@ -101,7 +101,8 @@ export type Companion = {
   sources: string[];
 };
 
-export type PerformerDate = { id: string; name: string; date: string; time?: string; venue: string; city: string; region?: string; officialUrl?: string; saleStatus: string; milesAway?: number };
-export type Performer = { name: string; slug: string; dates: PerformerDate[]; sales: PresaleWindow[]; ticketPlan?: TicketPlan };
+export type PerformerDate = { id: string; name: string; date: string; time?: string; venue: string; city: string; region?: string; officialUrl?: string; saleStatus: string; milesAway?: number; provisionalSale?:boolean };
+export type Performer = { name: string; slug: string; dates: PerformerDate[]; sales: PresaleWindow[]; ticketPlan?: TicketPlan; sourceNotice?:{slug:string;description:string;sourceUrl:string;checkedLabel:string} };
 
 export type PresaleSignup = { id: string; title: string; provider_event_id: string | null; signup_url: string | null; signup_closes_at: string | null; presale_opens_at: string | null; status: "to-do" | "registered" | "got-code"; note: string | null };
+

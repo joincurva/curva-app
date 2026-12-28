@@ -98,8 +98,12 @@ export default function EventDetail() {
 
       <View style={s.card}>
         <Text style={s.h2}>Tickets</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/ticket-missions", params: { eventId: event.id } })} style={s.secondary}>
+          <Ionicons name="list-outline" size={18} color={brand.navy} />
+          <Text style={s.secondaryText}>Make my ticket plan</Text>
+        </Pressable>
         {verified ? (
-          <TicketHandoff label="Get tickets at face value" onPress={() => void buyThenAsk({ id: event.id, name: event.name, date: event.date, venue: event.venue, city: event.city, officialUrl: event.officialUrl }, session?.token)} />
+          <TicketHandoff label="Check official tickets" onPress={() => void buyThenAsk({ id: event.id, name: event.name, date: event.date, venue: event.venue, city: event.city, officialUrl: event.officialUrl }, session?.token)} />
         ) : (
           <Text style={s.muted}>
             Curva doesn&apos;t have a verified official page for this event yet. Set a Ticket Alert and we&apos;ll tell you

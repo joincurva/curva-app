@@ -26,6 +26,7 @@ export type OnboardingStep = "welcome_shown" | "picked_first" | "signup_prompt" 
 
 /** Anonymous onboarding step, so we can see where new fans stop. Never blocks the app. */
 export async function reportStep(step: OnboardingStep) {
+  if (config.qaReadOnly) return;
   try {
     const installId = await installIdOrNew();
     await fetch(`${config.apiUrl}/api/mobile/step`, {
@@ -40,6 +41,7 @@ export async function reportStep(step: OnboardingStep) {
 
 /** Tells Curva the app was opened, so installs and returning fans can be counted. Never blocks the app. */
 export async function reportAppOpen() {
+  if (config.qaReadOnly) return;
   try {
     const installId = await installIdOrNew();
     await fetch(`${config.apiUrl}/api/mobile/open`, {
@@ -55,3 +57,4 @@ export async function reportAppOpen() {
     // Counting opens is best effort.
   }
 }
+

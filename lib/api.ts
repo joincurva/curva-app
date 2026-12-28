@@ -1,4 +1,6 @@
+import { safeNativeSales, annotateNativeDates, interMiamiNotice } from "./sale-source";
 import { config } from "./config";
+import { assertQARequestAllowed } from "./runtime-config";
 import type { ApiError } from "./types";
 
 let unauthorizedHandler: (() => void) | undefined;
@@ -22,6 +24,7 @@ export async function request<T>(
   init: RequestInit = {},
   token?: string,
 ): Promise<T> {
+  assertQARequestAllowed(config.qaReadOnly, init, token);
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (init.body) headers.set("Content-Type", "application/json");
@@ -32,6 +35,7 @@ export async function request<T>(
   try {
     response = await fetch(`${config.apiUrl}${path}`, {
       ...init,
+      ...(config.qaReadOnly ? { redirect: "error" as const, credentials: "omit" as const } : {}),
       headers,
       signal: init.signal ?? controller.signal,
     });
@@ -70,13 +74,15 @@ export async function request<T>(
 export const getEvents = (params: URLSearchParams) =>
   request<{
     events: import("./types").Event[];
-    meta?: { page: number; totalPages?: number; partial?: boolean };
+    meta?: { page: number; totalPages?: number; partial?: boolean;requiresClarification?:boolean;locationResolutionStatus?:"resolved"|"ambiguous"|"not-found" };
+    entityOptions?:{id:string;name:string;city?:string}[];
+    locationOptions?:{canonicalName:string;city:string;region:string}[];
     observedAt: string;
   }>(`/api/discovery/events?${params}`);
 export const getPresales = (query = "") =>
   request<{ sales: import("./types").PresaleWindow[]; source: string }>(
     `/api/presales${query ? `?q=${encodeURIComponent(query)}` : ""}`,
-  );
+  ).then(r=>({...r,sales:safeNativeSales(r.sales)}));
 /** Explicitly enable sale reminders for this show. Confirm the response and saved event before showing success. */
 export const saveSaleReminder = (
   date: import("./types").PresaleDate,
@@ -153,7 +159,7 @@ export const getFollowSuggestions = () => request<{ suggestions: { name: string;
 export const getCompanion = (eventId: string) => request<import("./types").Companion>(`/api/events/${encodeURIComponent(eventId)}/companion`);
 export const calendarFeedToken = (token: string) => request<{ token: string }>("/api/fan-events/calendar-feed", { method: "POST", body: JSON.stringify({}) }, token);
 
-export const getPerformer = (slug: string) => request<import("./types").Performer>(`/api/performers/${encodeURIComponent(slug)}`);
+export const getPerformer = (slug: string) => request<import("./types").Performer>(`/api/performers/${encodeURIComponent(slug)}`).then(r=>({...r,sales:safeNativeSales(r.sales),dates:annotateNativeDates(r.dates),sourceNotice:r.sourceNotice??(slug==="inter-miami-cf"?interMiamiNotice:undefined)}));
 export const performerSlug = (name: string) => name.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 export const getSignups = (token: string) => request<{ signups: import("./types").PresaleSignup[] }>("/api/presale-signups", {}, token);
@@ -172,3 +178,4 @@ export const getBrowse = <T,>(section: "teams" | "broadway" | "championships") =
 
 export type PerformerMatch = { name: string; slug: string; kind: "artist" | "team" | "show" | "venue"; dates: number; detail?: string };
 export const searchPerformers = (q: string) => request<{ matches: PerformerMatch[] }>(`/api/follows/search?q=${encodeURIComponent(q)}`);
+

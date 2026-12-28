@@ -13,19 +13,19 @@ export function showDate(date: string) {
   });
 }
 
-/** "Opens in 2d 4h", "Opens in 12m 08s", or "Open now". */
+/** "Listed start in 2d 4h", "Listed start in 12m 08s", or "Listed start passed". */
 export function countdown(startIso: string, now: number) {
   const ms = new Date(startIso).getTime() - now;
   if (!Number.isFinite(ms)) return "";
-  if (ms <= 0) return "Open now";
+  if (ms <= 0) return "Listed start passed";
   const s = Math.floor(ms / 1000);
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (d > 0) return `Opens in ${d}d ${h}h`;
-  if (h > 0) return `Opens in ${h}h ${m}m`;
-  return `Opens in ${m}m ${String(sec).padStart(2, "0")}s`;
+  if (d > 0) return `Listed start in ${d}d ${h}h`;
+  if (h > 0) return `Listed start in ${h}h ${m}m`;
+  return `Listed start in ${m}m ${String(sec).padStart(2, "0")}s`;
 }
 
 /** Ticks every second in the last hour before a sale, otherwise every 30 seconds. */
@@ -53,3 +53,4 @@ export function countdownLabel(days?: number) {
   if (days === 1) return "Tomorrow";
   return `In ${days} days`;
 }
+

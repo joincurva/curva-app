@@ -14,6 +14,7 @@ import { request } from "../../lib/api";
 import { SignupList } from "../../components/signup-list";
 import { useSession } from "../../lib/session";
 import type { Alert } from "../../lib/types";
+import { missionCriteria } from "../../lib/ticket-mission-model";
 import { space } from "../../lib/theme";
 export default function Alerts() {
   const { session } = useSession();
@@ -25,6 +26,9 @@ export default function Alerts() {
   }>();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [query, setQuery] = useState(params.eventName ?? "");
+  const [quantity, setQuantity] = useState("2");
+  const [budget, setBudget] = useState("");
+  const criteria = missionCriteria(quantity, budget);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
@@ -52,7 +56,7 @@ export default function Alerts() {
     return () => clearTimeout(timer);
   }, [load]);
   const create = async () => {
-    if (!session || query.trim().length < 2) return;
+    if (!session || query.trim().length < 2 || !criteria) return;
     setLoading(true);
     try {
       await request(
@@ -67,7 +71,9 @@ export default function Alerts() {
             venue: params.venue,
             city: params.city,
             countryCode: "US",
-            quantity: 2,
+            quantity: criteria.quantity,
+            maximumPricePerTicket: criteria.maximumPricePerTicket ?? undefined,
+            marketPreference: "primary",
             notificationPreference: "email",
           }),
         },
@@ -128,7 +134,7 @@ export default function Alerts() {
           <View style={s.form}>
             <Title>Ticket Alerts</Title>
             <Body muted>
-              Tell Curva what you want and we&apos;ll email you when the official seller releases tickets.
+              Tell Curva what you want and Curva watches supported official listing changes. Availability and prices are not guaranteed.
             </Body>
             <SignupList />
             <Input
@@ -137,9 +143,13 @@ export default function Alerts() {
               value={query}
               onChangeText={setQuery}
             />
+            <Body>Number of tickets</Body>
+            <Input accessibilityLabel="Number of tickets" keyboardType="number-pad" value={quantity} onChangeText={setQuantity} maxLength={2} />
+            <Body>Budget per ticket (USD, optional)</Body>
+            <Input accessibilityLabel="Budget per ticket in US dollars" keyboardType="decimal-pad" placeholder="No limit" value={budget} onChangeText={setBudget} maxLength={9} />
             <Button
               label="Create email alert"
-              disabled={loading || query.trim().length < 2}
+              disabled={loading || query.trim().length < 2 || !criteria}
               onPress={create}
             />
             {error && <State kind="error" message={error} onRetry={load} />}

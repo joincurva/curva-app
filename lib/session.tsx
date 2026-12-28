@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import { configureUnauthorizedHandler } from "./api";
+import { config } from "./config";
 import type { User } from "./types";
 const KEY = "curva.native.session.v1";
 type Session = { token: string; user: User };
@@ -20,6 +21,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setValue] = useState<Session>();
   const [ready, setReady] = useState(false);
   const setSession = useCallback(async (value?: Session) => {
+    if (config.qaReadOnly) { if (value) throw new Error("Sign-in is disabled in read-only QA."); setValue(undefined); return; }
     if (value)
       await SecureStore.setItemAsync(KEY, JSON.stringify(value), {
         keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
@@ -28,6 +30,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setValue(value);
   }, []);
   useEffect(() => {
+    if (config.qaReadOnly) { setReady(true); return; }
     SecureStore.getItemAsync(KEY)
       .then((v) => {
         if (v) {
@@ -62,3 +65,4 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   );
 }
 export const useSession = () => useContext(Context);
+

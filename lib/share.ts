@@ -4,7 +4,7 @@ import { config } from "./config";
 import { installIdOrNew } from "./install";
 
 /** Where in the app a fan opened the share sheet. Kept short so the website can count each place. */
-export type ShareSurface = "reminder" | "sale" | "home" | "going" | "show" | "invite" | "event" | "recap";
+export type ShareSurface = "reminder" | "sale" | "home" | "going" | "show" | "invite" | "event" | "recap" | "ticket-mission";
 
 /** Anonymous: which share button was used and whether the fan sent it. No message, contact or app they picked. */
 async function reportShare(surface: ShareSurface, outcome: "opened" | "sent" | "dismissed") {
@@ -22,6 +22,7 @@ async function reportShare(surface: ShareSurface, outcome: "opened" | "sent" | "
 
 /** Opens the iPhone share sheet and counts whether it was sent. Never throws. */
 export async function shareWithFriend(surface: ShareSurface, message: string) {
+  if (config.qaReadOnly) return "failed" as const;
   void reportShare(surface, "opened");
   try {
     const result = await Share.share({ message });
@@ -33,3 +34,4 @@ export async function shareWithFriend(surface: ShareSurface, message: string) {
     return "failed" as const;
   }
 }
+

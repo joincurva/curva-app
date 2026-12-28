@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import * as StoreReview from "expo-store-review";
+import { config } from "./config";
 
 const KEY = "curva.review.lastAsked";
 const GAP_MS = 120 * 24 * 60 * 60 * 1000; // at most once every ~4 months; Apple also caps it at 3 a year
@@ -10,6 +11,7 @@ const GAP_MS = 120 * 24 * 60 * 60 * 1000; // at most once every ~4 months; Apple
  * never more than once every few months, and never blocks or throws.
  */
 export async function askForRatingAfterGoodMoment(delayMs = 1500) {
+  if (config.qaReadOnly) return;
   try {
     const last = Number((await SecureStore.getItemAsync(KEY)) ?? 0);
     if (Date.now() - last < GAP_MS) return;
@@ -29,6 +31,7 @@ const COUNT_KEY = "curva.review.goodMoments";
  * rating with the same limits as above, so a fan who is clearly getting value can say so.
  */
 export async function noteGoodMoment() {
+  if (config.qaReadOnly) return;
   try {
     const count = Number((await SecureStore.getItemAsync(COUNT_KEY)) ?? 0) + 1;
     await SecureStore.setItemAsync(COUNT_KEY, String(count));
@@ -37,3 +40,4 @@ export async function noteGoodMoment() {
     // Optional; never interrupt the fan.
   }
 }
+

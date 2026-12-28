@@ -13,7 +13,7 @@ import { countdownLabel, daysUntil, showDate } from "../../lib/time";
 import type { Companion, FanEvent } from "../../lib/types";
 
 const PLAN = [
-  { icon: "phone-portrait-outline", title: "Tickets ready", text: "Your tickets live in the Ticketmaster app. Open them before you leave and add them to Apple Wallet if offered, in case signal is weak at the venue." },
+  { icon: "phone-portrait-outline", title: "Tickets ready", text: "Open your tickets using the official seller or venue instructions before you leave. Add them to Apple Wallet if offered, in case signal is weak at the venue." },
   { icon: "bag-handle-outline", title: "Bag and entry rules", text: "Check the venue's official website for its bag policy and entry gates. Many stadiums only allow clear bags." },
   { icon: "train-outline", title: "Getting there", text: "Plan your route and your ride home before the day. Transit and rideshare get busy right after the show." },
   { icon: "time-outline", title: "Arrive early", text: "Doors open before the show starts. Security lines are longest in the last 30 minutes." },
