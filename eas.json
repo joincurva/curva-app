@@ -6,6 +6,13 @@
   "build": {
     "production": {
       "autoIncrement": true
+    },
+    "qa": {
+      "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "CURVA_BUILD_VARIANT": "qa"
+      }
     }
   },
   "submit": {

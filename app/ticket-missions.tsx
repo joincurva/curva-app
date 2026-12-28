@@ -163,7 +163,7 @@ export default function TicketMissions(){
       </View>}
       <Body muted>Source: Ticketmaster listing{event.checkedAt?` · Last catalog check ${new Date(event.checkedAt).toLocaleDateString()}`:" · Check time unavailable"}.</Body>
       {event.sourceStatus!=="reported"&&<Body>{event.sourceNotice??"Sale timing and availability are not confirmed."}</Body>}
-      {event.guidePath&&/^\/(presales\/[a-z0-9-]+|ticket-plan\/bon-jovi)$/.test(event.guidePath)&&<Button variant="secondary" label="Registration and sale information" onPress={()=>void WebBrowser.openBrowserAsync("https://joincurva.com"+event.guidePath).catch(()=>undefined)}/>}
+      {event.guidePath&&/^\/(presales\/[a-z0-9-]+|ticket-plan\/bon-jovi)$/.test(event.guidePath)&&<Button variant="secondary" label="Registration and sale information" onPress={()=>void WebBrowser.openBrowserAsync(config.apiUrl+event.guidePath).catch(()=>undefined)}/>}
       {missionSourceCurrent(event,now)&&event.windows.filter(w=>Date.parse(w.start)>now).map(w=><View key={w.label+w.start} style={s.window}><Body>{w.label}</Body><Body>{windowLabel(w.start,w.timeZone)}</Body><Body muted>{w.kind==="presale"?"Confirm registration and eligibility with the official seller.":"Confirm time with the official seller."}</Body></View>)}
       <Button variant="secondary" label="Refresh listing" disabled={busy} onPress={()=>void load().catch(()=>undefined)}/>
       {!!plan&&session&&<>

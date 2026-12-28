@@ -156,6 +156,10 @@ export default function Auth() {
     }
   };
 
+  if (config.qaReadOnly) return (
+    <Screen><ScrollView contentContainerStyle={s.content}><Title>Curva QA — preview only</Title><Body>Sign-in, account changes and real notifications are disabled in this test build. You can explore the ticket plan without an account.</Body><Button label="Back to testing" onPress={() => router.back()} /></ScrollView></Screen>
+  );
+
   return (
     <Screen>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -244,3 +248,4 @@ const s = StyleSheet.create({
   smallLink: { fontFamily: "Manrope-Bold", color: colors.cobalt, fontWeight: "700", fontSize: 13 },
   divider: { fontFamily: "Manrope-SemiBold", color: colors.muted, fontSize: 14, fontWeight: "600", textAlign: "center", marginTop: space.sm },
 });
+

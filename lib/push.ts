@@ -3,6 +3,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { request } from "./api";
+import { config } from "./config";
 
 export type PushResult =
   | { status: "on"; token: string }
@@ -24,6 +25,7 @@ function projectId() {
 
 /** Asks for permission and registers this iPhone for sale alerts. Email reminders keep working either way. */
 export async function turnOnSaleAlerts(sessionToken: string): Promise<PushResult> {
+  if (!config.pushDeliveryEnabled) return { status: "unavailable", message: "Push alerts are disabled in this build." };
   if (!Device.isDevice)
     return { status: "unavailable", message: "Alerts only work on a real iPhone." };
   const id = projectId();
@@ -52,9 +54,11 @@ export async function turnOnSaleAlerts(sessionToken: string): Promise<PushResult
 
 /** Stops alerts on this device (or every device when no token is known). */
 export async function turnOffSaleAlerts(sessionToken: string, token?: string) {
+  if (!config.pushDeliveryEnabled) return;
   await request(
     "/api/mobile/push-token",
     { method: "DELETE", body: JSON.stringify(token ? { token } : {}) },
     sessionToken,
   );
 }
+

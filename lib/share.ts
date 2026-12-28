@@ -22,6 +22,7 @@ async function reportShare(surface: ShareSurface, outcome: "opened" | "sent" | "
 
 /** Opens the iPhone share sheet and counts whether it was sent. Never throws. */
 export async function shareWithFriend(surface: ShareSurface, message: string) {
+  if (config.qaReadOnly) return "failed" as const;
   void reportShare(surface, "opened");
   try {
     const result = await Share.share({ message });
@@ -33,3 +34,4 @@ export async function shareWithFriend(surface: ShareSurface, message: string) {
     return "failed" as const;
   }
 }
+

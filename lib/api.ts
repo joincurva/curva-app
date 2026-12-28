@@ -1,5 +1,6 @@
 import { safeNativeSales, annotateNativeDates, interMiamiNotice } from "./sale-source";
 import { config } from "./config";
+import { assertQARequestAllowed } from "./runtime-config";
 import type { ApiError } from "./types";
 
 let unauthorizedHandler: (() => void) | undefined;
@@ -23,6 +24,7 @@ export async function request<T>(
   init: RequestInit = {},
   token?: string,
 ): Promise<T> {
+  assertQARequestAllowed(config.qaReadOnly, init, token);
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (init.body) headers.set("Content-Type", "application/json");
@@ -33,6 +35,7 @@ export async function request<T>(
   try {
     response = await fetch(`${config.apiUrl}${path}`, {
       ...init,
+      ...(config.qaReadOnly ? { redirect: "error" as const, credentials: "omit" as const } : {}),
       headers,
       signal: init.signal ?? controller.signal,
     });
