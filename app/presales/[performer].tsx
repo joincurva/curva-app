@@ -7,6 +7,7 @@ import { State } from "../../components/ui";
 import { FollowButton } from "../../components/follow-button";
 import { NativeTicketPlan } from "../../components/ticket-plan";
 import { otherPlanSales, ticketPlanFor, withoutPlanDates } from "../../lib/ticket-plan";
+import { interMiamiNotice } from "../../lib/sale-source";
 import { getPerformer } from "../../lib/api";
 import { brand, colors, radius, space } from "../../lib/theme";
 import { countdown, dayLabel, showDate, useNow } from "../../lib/time";
@@ -38,6 +39,7 @@ export default function PerformerHub() {
   );
   const fallbackName = decodeURIComponent(performer).replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   const name = data?.name ?? givenName ?? fallbackName;
+  const sourceNotice=data?.sourceNotice??(performer==="inter-miami-cf"?interMiamiNotice:undefined);
   const openOfficial = () => officialUrl && void WebBrowser.openBrowserAsync(officialUrl, { controlsColor: brand.navy, dismissButtonStyle: "done" }).catch(() => undefined);
   const openDate = (d: PerformerDate) => {
     const event: Event = { id: d.id, name: d.name, category: "", date: d.date, time: d.time, venue: d.venue, city: d.city, region: d.region, officialUrl: d.officialUrl, saleStatus: d.saleStatus, source: "Ticketmaster" };
@@ -62,6 +64,13 @@ export default function PerformerHub() {
 
       {error ? <State kind="empty" message={`No dates on official listings Curva can read right now. Follow ${name} and Curva tells you the moment new dates or sales are announced${officialUrl ? ", or tap Official tickets for the full schedule" : ""}.`} /> : !data ? <State kind="loading" message="Loading official dates…" /> : null}
 
+      {sourceNotice&&sourceNotice.sourceUrl===interMiamiNotice.sourceUrl?<View style={s.section}>
+        <Text style={s.h2}>Check home sale timing</Text>
+        <Text style={s.rowMeta}>{sourceNotice.description}</Text>
+        <Pressable accessibilityRole="link" onPress={()=>void WebBrowser.openBrowserAsync(interMiamiNotice.sourceUrl).catch(()=>undefined)} style={s.row}>
+          <Text style={s.rowTitle}>Official club ticket information</Text>
+        </Pressable>
+      </View>:null}
       {plan ? <NativeTicketPlan plan={plan} /> : null}
 
       {sales.length ? (
@@ -113,6 +122,7 @@ function DateRow({ d, onPress }: { d: PerformerDate; onPress: () => void }) {
         <Text style={s.rowMeta}>
           {d.venue}, {d.city}{d.region ? `, ${d.region}` : ""}{d.milesAway != null ? ` · ${d.milesAway} mi away` : ""}
         </Text>
+        {d.provisionalSale&&<Text style={s.rowMeta}>Home sale timing is provisional — check the club.</Text>}
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </Pressable>
@@ -134,3 +144,4 @@ const s = StyleSheet.create({
   officialLink: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36 },
   officialText: { fontFamily: "Manrope-ExtraBold", color: brand.gold, fontWeight: "800", fontSize: 15 },
 });
+

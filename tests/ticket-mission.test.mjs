@@ -46,3 +46,37 @@ test("sale-day phases, calendar and home priorities match web behavior",()=>{
  assert.match(screen,/Linking.openURL\(config.apiUrl\+calendar\)/);
  assert.match(screen,/A listed time does not establish availability/);
 });
+
+test("recovery preserves exact criteria, explicit confirmation and monitoring status",async()=>{
+ const {missionMutationConfirmed,missionAlertHealth,recoveryPath}=await import("../lib/ticket-mission-model.ts");
+ const event={id:"Gtest",name:"Example",date:"2027-06-12",venue:"Venue",city:"City",sourceStatus:"reported",windows:[]};
+ const plan={event,outcome:"looking",quantity:4,maximumPricePerTicket:125,alert:"active",reminder:"off",updatedAt:"2026-12-28"};
+ assert.equal(missionMutationConfirmed({action:"save",eventId:"Gtest",quantity:4,maximumPricePerTicket:125},[plan]),true);
+ assert.equal(missionMutationConfirmed({action:"save",eventId:"Gtest",quantity:2,maximumPricePerTicket:125},[plan]),false);
+ assert.equal(missionMutationConfirmed({action:"outcome",eventId:"Gtest",outcome:"got_tickets"},[{...plan,outcome:"got_tickets"}]),false);
+ assert.equal(recoveryPath("Gtest"),"/api/ticket-plans/recovery?eventId=Gtest");
+ const alert={quantity:4,maximumPricePerTicket:125,status:"active",marketPreference:"primary",notificationPreference:"email",verified:true};
+ assert.equal(missionAlertHealth([alert],4,125)?.state,"waiting");
+ assert.equal(missionAlertHealth([alert],3,125),undefined);
+ const screen=read("app/ticket-missions.tsx"),panel=read("components/ticket-recovery.tsx");
+ assert.match(screen,/params:\{eventId:id,quantity,budget,recovery:"1"\}/);
+ assert.match(screen,/missionMutationConfirmed\(body,latest.plans\)/);
+ assert.match(screen,/rememberMissionReturn\(event.id,quantity,budget,true\)/);
+ assert.match(read("lib/ticket-mission-return.ts"),/i.recovery===true/);
+ assert.match(panel,/Alerts are not transferred or enabled automatically/);
+ assert.doesNotMatch(panel,/method:"POST"|ticket-alerts/);
+});
+
+test("native presale cached home conflict is suppressed without suppressing away dates",async()=>{
+ const {safeNativeSales,provisionalHomeSale}=await import("../lib/sale-source.ts");
+ const home={id:"home",name:"Inter Miami CF vs Example",venue:"Nu Stadium"};
+ const away={id:"away",name:"Inter Miami CF vs Example",venue:"Other Stadium"};
+ assert.equal(provisionalHomeSale(home),true);assert.equal(provisionalHomeSale(away),false);
+ assert.deepEqual(safeNativeSales([{key:"sale",dates:[home,away]}])[0].dates,[away]);
+ assert.deepEqual(safeNativeSales([{key:"sale",dates:[home]}]),[]);
+ assert.match(read("lib/api.ts"),/safeNativeSales\(r.sales\)/);
+ assert.match(read("app/sale/[key].tsx"),/exactSale\(safeNativeSales\(\[parsed\]\)/);
+ assert.match(read("lib/remind.ts"),/if\(provisionalHomeSale\(date\)\)/);
+ assert.match(read("app/presales/[performer].tsx"),/Check home sale timing/);
+ assert.match(read("app/ticket-missions.tsx"),/setEntityId\(selection.entityId\)/);
+});

@@ -11,6 +11,7 @@ import { confirmedReminder, reminderStates, type ReminderState } from "./reminde
 import { rememberReminderReturn } from "./reminder-return";
 import { clearTicketPlanReturn } from "./ticket-plan-return";
 import { reportStep } from "./install";
+import { provisionalHomeSale } from "./sale-source";
 import type { PresaleDate, PresaleWindow } from "./types";
 
 export function saleShareText(sale: Pick<PresaleWindow, "title" | "performer" | "label" | "start" | "timeZone" | "time">, confirmed = false) {
@@ -62,6 +63,7 @@ export function useReminders() {
   };
 
   const remind = async (date: PresaleDate, sale: PresaleWindow) => {
+    if(provisionalHomeSale(date)){Alert.alert("Confirm home sale timing","The official club has not confirmed this listed time. Check the club and seller before setting a reminder.");return;}
     if (checking || saved[date.id] === "on" || saved[date.id] === "not-watching") return;
     if (!Number.isFinite(Date.parse(sale.start)) || Date.parse(sale.start) <= Date.now()) {
       Alert.alert("This sale window has opened or changed", "Check the official seller and the latest sale schedule.");
@@ -116,3 +118,4 @@ export function useReminders() {
   };
   return { saved, checking, remind };
 }
+

@@ -12,6 +12,7 @@ import { openOfficialTickets } from "../../lib/official";
 import { buyThenAsk } from "../../lib/got-tickets";
 import { useSession } from "../../lib/session";
 import { saleShareText, useReminders } from "../../lib/remind";
+import {safeNativeSales} from "../../lib/sale-source";
 import { exactSale } from "../../lib/reminder-return-rules";
 import { shareWithFriend } from "../../lib/share";
 import { brand, colors, radius, space } from "../../lib/theme";
@@ -37,7 +38,7 @@ export default function SaleScreen() {
   const initial = useMemo(() => {
     try {
       const parsed = params.sale ? JSON.parse(params.sale) as PresaleWindow : undefined;
-      return parsed && !params.confirmEventId ? exactSale([parsed], params.key) : undefined;
+      return parsed && !params.confirmEventId ? exactSale(safeNativeSales([parsed]), params.key) : undefined;
     } catch {
       return undefined;
     }
@@ -122,7 +123,7 @@ export default function SaleScreen() {
 
       <View style={s.card}>
         <Text style={s.h2}>Dates in this sale</Text>
-        <Text style={s.muted}>{open ? "This listed sale window has opened. Check eligibility, timing and ticket availability with the official seller." : "Save reminders for the selected event and its supported future sale windows. This does not guarantee access or ticket availability."}</Text>
+        <Text style={s.muted}>{open ? "The listed start time has passed. Check eligibility, timing and ticket availability with the official seller." : "Save reminders for the selected event and its supported future sale windows. This does not guarantee access or ticket availability."}</Text>
         {sale.kind === "presale" && !open ? <SignupTracker title={`${sale.performer ?? sale.title} ${sale.label.replace(/^Presale:\s*/i, "")}`} providerEventId={sale.dates[0]?.id} presaleOpensAt={sale.start} /> : null}
         {dates.map((date: PresaleDate) => {
           const state = saved[date.id];
@@ -252,3 +253,4 @@ const s = StyleSheet.create({
   tipText: { fontFamily: "Manrope-Regular", flex: 1, fontSize: 15, lineHeight: 21, color: colors.ink },
   foot: { fontFamily: "Manrope-Regular", fontSize: 12, lineHeight: 17, color: colors.muted, textAlign: "center" },
 });
+

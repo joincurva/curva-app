@@ -10,9 +10,23 @@ export type MissionEvent = {
 };
 export type TicketMission = {
   event: MissionEvent; quantity: number; maximumPricePerTicket: number | null;
-  outcome: MissionOutcome; alert: MissionAlert; reminder: "on" | "off" | "not-watching"; fanEventId?: string; updatedAt: string;
+  outcome: MissionOutcome; alert: MissionAlert; alertHealth?: MissionAlertHealth; reminder: "on" | "off" | "not-watching"; fanEventId?: string; updatedAt: string;
 };
+export type MissionAlternative={event:MissionEvent;sameMarket:boolean};
+export type MissionRecovery={version:1;eventId:string;status:"matches"|"no-matches"|"no-identity";alternatives:MissionAlternative[]};
+export type MissionMutation={action:"save";eventId:string;quantity:number;maximumPricePerTicket:number|null;source?:string}|{action:"outcome";eventId:string;outcome:MissionOutcome}|{action:"remove";eventId:string};
 export type MissionResponse = { version: 1; authenticated: boolean; plans: TicketMission[]; preview?: MissionEvent };
+/** A successful HTTP response is not proof of the exact persisted action. */
+export function missionMutationConfirmed(input:MissionMutation,plans:readonly TicketMission[]) {
+  const plan=plans.find(p=>p.event.id===input.eventId);
+  if(input.action==="remove")return !plan;
+  if(!plan)return false;
+  if(input.action==="save")return plan.quantity===input.quantity&&plan.maximumPricePerTicket===input.maximumPricePerTicket;
+  return plan.outcome===input.outcome&&(input.outcome!=="got_tickets"||!!plan.fanEventId);
+}
+export function recoveryPath(id:string) {
+  return validMissionId(id)?`/api/ticket-plans/recovery?eventId=${encodeURIComponent(id)}`:undefined;
+}
 export const validMissionId = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,120}$/.test(value);
 export function missionCriteria(quantity: string, budget: string) {
   if (!/^\d+$/.test(quantity.trim())) return undefined;
@@ -99,13 +113,27 @@ export function priorityMission(plans: readonly TicketMission[], now=Date.now())
     return {p,rank:focus?phaseRank[focus.phase]:4,when:focus?Date.parse(focus.window.start):Number.isFinite(date)?date:Infinity};
   }).sort((a,b)=>a.rank-b.rank || a.when-b.when || b.p.updatedAt.localeCompare(a.p.updatedAt))[0]?.p;
 }
+export type MissionAlertRecord={quantity:number;maximumPricePerTicket:number|null;status:string;marketPreference:string|null;notificationPreference:string|null;verified:boolean;lastCheckedAt?:string;lastProviderSuccessAt?:string;failed?:boolean};
+export type MissionAlertHealth={state:"waiting"|"checked"|"retrying";lastSuccessfulCheck?:string};
+function matchingAlerts(alerts:readonly MissionAlertRecord[],quantity:number,budget:number|null) {
+  return alerts.filter(a=>a.quantity===quantity&&a.maximumPricePerTicket===budget&&a.marketPreference==="primary"&&(a.notificationPreference==="email"||a.notificationPreference==="email-and-in-app"));
+}
 /** Only an exact criteria match with a currently active verified alert counts. */
-export function missionAlertState(alerts: readonly { quantity: number; maximumPricePerTicket: number | null; status: string; marketPreference: string | null; notificationPreference: string | null; verified: boolean }[], quantity: number, budget: number | null): MissionAlert {
-  const match = alerts.filter(a => a.quantity === quantity && a.maximumPricePerTicket === budget && a.marketPreference === "primary" && (a.notificationPreference === "email" || a.notificationPreference === "email-and-in-app"));
-  if (match.some(a => a.status === "active" && a.verified)) return "active";
-  if (match.some(a => a.status === "paused")) return "paused";
-  if (match.some(a => a.status === "pending" || a.status === "active")) return "pending";
-  return alerts.some(a => ["active", "paused", "pending"].includes(a.status)) ? "different" : "none";
+export function missionAlertState(alerts: readonly MissionAlertRecord[], quantity:number, budget:number|null):MissionAlert {
+  const match=matchingAlerts(alerts,quantity,budget);
+  if(match.some(a=>a.status==="active"&&a.verified))return "active";
+  if(match.some(a=>a.status==="paused"))return "paused";
+  if(match.some(a=>a.status==="pending"||a.status==="active"))return "pending";
+  return alerts.some(a=>["active","paused","pending"].includes(a.status))?"different":"none";
+}
+export function missionAlertHealth(alerts:readonly MissionAlertRecord[],quantity:number,budget:number|null,now=Date.now()):MissionAlertHealth|undefined {
+  const match=matchingAlerts(alerts,quantity,budget).filter(a=>a.status==="active"&&a.verified);
+  if(!match.length)return undefined;
+  const safeTime=(s?:string)=>s&&Number.isFinite(Date.parse(s))&&Date.parse(s)<=now?s:undefined;
+  const successes=match.map(a=>safeTime(a.lastProviderSuccessAt)).filter((s):s is string=>!!s).sort();
+  const lastSuccessfulCheck=successes.at(-1);
+  const latest=match.slice().sort((a,b)=>(safeTime(b.lastCheckedAt)??"").localeCompare(safeTime(a.lastCheckedAt)??""))[0];
+  return {state:latest?.failed?"retrying":lastSuccessfulCheck?"checked":"waiting",lastSuccessfulCheck};
 }
 export function alertLabel(state: MissionAlert) {
   switch (state) {
