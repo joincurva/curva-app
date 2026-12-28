@@ -16,22 +16,23 @@ let cacheOwner: string | undefined;
 const PENDING_KEY = "curva.pendingFollows";
 
 /** Follows picked before signing in, kept on this phone until the fan creates an account. */
-async function readPending(): Promise<Follow[]> {
+async function readPending(strict = false): Promise<Follow[]> {
   try {
     const raw = await SecureStore.getItemAsync(PENDING_KEY);
     const list = raw ? (JSON.parse(raw) as Follow[]) : [];
     return Array.isArray(list) ? list.filter((f) => f && typeof f.name === "string") : [];
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return [];
   }
 }
 async function writePending(list: Follow[]) {
-  try {
-    if (list.length) await SecureStore.setItemAsync(PENDING_KEY, JSON.stringify(list.slice(0, 50)));
-    else await SecureStore.deleteItemAsync(PENDING_KEY);
-  } catch {
-    // Best effort.
-  }
+  if (list.length) await SecureStore.setItemAsync(PENDING_KEY, JSON.stringify(list.slice(0, 50)));
+  else await SecureStore.deleteItemAsync(PENDING_KEY);
+}
+async function removePending(name: string) {
+  const pending = await readPending(true);
+  if (pending.some((f) => f.name_key === followKey(name))) await writePending(pending.filter((f) => f.name_key !== followKey(name)));
 }
 export const hasPendingFollows = async () => (await readPending()).length > 0;
 
@@ -49,34 +50,53 @@ export function useFollows() {
     return () => void listeners.delete(setFollows);
   }, []);
   const refresh = useCallback(async () => {
-    if (!session) return publish(await readPending());
+    const owner = session?.token ?? "";
+    if (!session) { const pending = await readPending(); if (cacheOwner === owner) publish(pending); return; }
     // Carry over anything picked before signing in.
     const pending = await readPending();
     if (pending.length) {
-      for (const f of pending) await followName(f.name, session.token, f.kind).catch(() => undefined);
-      await writePending([]);
-      void turnOnSaleAlerts(session.token).catch(() => undefined);
+      const confirmed = new Set<string>();
+      for (const f of pending) {
+        if (cacheOwner !== owner) break;
+        const result = await followName(f.name, session.token, f.kind, f.context).catch(() => undefined);
+        if (result?.following) confirmed.add(f.name_key);
+      }
+      // Keep failed requests on device for a retry instead of silently throwing away the fan's intent.
+      if (confirmed.size) {
+        const latest = await readPending(true).catch(() => undefined);
+        if (latest) await writePending(latest.filter((f) => !confirmed.has(f.name_key))).catch(() => undefined);
+        void turnOnSaleAlerts(session.token).catch(() => undefined);
+      }
     }
     const r = await getFollows(session.token).catch(() => undefined);
-    if (r) publish(r.follows);
+    if (r && cacheOwner === owner) publish(r.follows);
   }, [session]);
   useEffect(() => {
     if (!ready) return;
     const owner = session?.token ?? "";
     if (cacheOwner === owner && cache !== undefined) return;
     cacheOwner = owner;
+    publish([]); // A local pick is not yet a confirmed server follow for this account.
     void refresh();
   }, [ready, session, refresh]);
   const isFollowing = (name: string) => follows.some((f) => f.name_key === followKey(name));
-  const follow = async (name: string, kind: Follow["kind"] = "artist") => {
+  const follow = async (name: string, kind: Follow["kind"] = "artist", context?: "bon-jovi-ticket-plan") => {
     if (!session) {
-      const pending = await readPending();
-      if (!pending.some((f) => f.name_key === followKey(name))) pending.push({ name, name_key: followKey(name), kind, created_at: new Date().toISOString() });
+      const pending = await readPending(true);
+      const existing = pending.findIndex((f) => f.name_key === followKey(name));
+      const entry: Follow = { name, name_key: followKey(name), kind, created_at: new Date().toISOString(), ...(context ? { context } : {}) };
+      if (existing < 0) {
+        if (pending.length >= 50) throw new Error("You have 50 saved picks. Sign in to keep following more.");
+        pending.push(entry);
+      } else if (context) pending[existing] = { ...pending[existing]!, context };
       await writePending(pending);
       publish(pending);
       return;
     }
-    await followName(name, session.token, kind);
+    const result = await followName(name, session.token, kind, context);
+    if (!result.following) throw new Error("Curva could not confirm this follow.");
+    await removePending(name).catch(() => undefined);
+    if (cacheOwner === session.token) publish([...(cache ?? []).filter((f) => f.name_key !== followKey(name)), { name, name_key: followKey(name), kind, created_at: new Date().toISOString(), ...(context ? { context } : {}) }]);
     void turnOnSaleAlerts(session.token).catch(() => undefined);
     await refresh();
     // A fan following three or more artists and teams is getting value from Curva.
@@ -84,13 +104,14 @@ export function useFollows() {
   };
   const unfollow = async (name: string) => {
     if (!session) {
-      const pending = (await readPending()).filter((f) => f.name_key !== followKey(name));
+      const pending = (await readPending(true)).filter((f) => f.name_key !== followKey(name));
       await writePending(pending);
       publish(pending);
       return;
     }
+    await removePending(name);
     await unfollowName(name, session.token);
     await refresh();
   };
-  return { follows, isFollowing, follow, unfollow, refresh, signedIn: Boolean(session) };
+  return { follows, isFollowing, follow, unfollow, refresh, signedIn: Boolean(session), ready };
 }

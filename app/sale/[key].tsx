@@ -12,6 +12,7 @@ import { openOfficialTickets } from "../../lib/official";
 import { buyThenAsk } from "../../lib/got-tickets";
 import { useSession } from "../../lib/session";
 import { saleShareText, useReminders } from "../../lib/remind";
+import { exactSale } from "../../lib/reminder-return-rules";
 import { shareWithFriend } from "../../lib/share";
 import { brand, colors, radius, space } from "../../lib/theme";
 import { countdown, dayLabel, showDate, useNow } from "../../lib/time";
@@ -32,46 +33,56 @@ const BEFORE_OFFER = [
 ] as const;
 
 export default function SaleScreen() {
-  const params = useLocalSearchParams<{ key: string; sale?: string; title?: string }>();
+  const params = useLocalSearchParams<{ key: string; sale?: string; title?: string; confirmEventId?: string }>();
   const initial = useMemo(() => {
     try {
-      return params.sale ? (JSON.parse(params.sale) as PresaleWindow) : undefined;
+      const parsed = params.sale ? JSON.parse(params.sale) as PresaleWindow : undefined;
+      return parsed && !params.confirmEventId ? exactSale([parsed], params.key) : undefined;
     } catch {
       return undefined;
     }
-  }, [params.sale]);
-  const [sale, setSale] = useState<PresaleWindow | undefined>(initial);
+  }, [params.sale, params.key, params.confirmEventId]);
+  const routeKey = JSON.stringify([params.key, params.title, params.confirmEventId]);
+  const [loaded, setLoaded] = useState<{ routeKey: string; sale: PresaleWindow } | undefined>(() => initial ? { routeKey, sale: initial } : undefined);
+  const sale = loaded?.routeKey === routeKey ? exactSale([loaded.sale], params.key, params.confirmEventId) : undefined;
   const [error, setError] = useState("");
   const now = useNow(sale?.start);
-  const { saved, remind } = useReminders();
+  const { saved, checking, remind } = useReminders();
   const { session } = useSession();
 
   useEffect(() => {
-    if (sale || !params.title) return;
+    if (sale) return;
+    setError("");
+    if (!params.title) { setError("This sale link is incomplete. Return to Presales to find the event."); return; }
     let live = true;
     getPresales(params.title)
       .then((r) => {
         if (!live) return;
-        const found = r.sales.find((x) => x.key === params.key) ?? r.sales[0];
-        if (found) setSale(found);
-        else setError("This sale isn't on the official calendar anymore.");
+        const found = exactSale(r.sales, params.key, params.confirmEventId);
+        if (found) { setLoaded({ routeKey, sale: found }); setError(""); }
+        else setError("This selected sale or date has changed or is no longer on the calendar. Return to Presales to choose a current sale.");
       })
       .catch((x) => live && setError(x instanceof Error ? x.message : "This sale could not load."));
     return () => {
       live = false;
     };
-  }, [sale, params.key, params.title]);
+  }, [sale, params.key, params.title, params.confirmEventId, routeKey]);
 
   if (!sale)
     return (
       <View style={s.page}>
         <Stack.Screen options={{ title: params.title ?? "Sale" }} />
-        {error ? <State kind="error" message={error} /> : <State kind="loading" message="Loading official sale times…" />}
+        {error ? <>
+          <State kind="error" message={error} />
+          <Pressable accessibilityRole="button" onPress={() => router.replace("/(tabs)/presales")} style={{ padding: space.lg }}><Text style={s.previewText}>Return to Presales</Text></Pressable>
+        </> : <State kind="loading" message="Loading official sale times…" />}
       </View>
     );
 
   const open = new Date(sale.start).getTime() <= now;
   const share = () => void shareWithFriend("sale", saleShareText(sale));
+  const selected = params.confirmEventId;
+  const dates = selected ? [...sale.dates.filter((date) => date.id === selected), ...sale.dates.filter((date) => date.id !== selected)] : sale.dates;
 
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
@@ -111,23 +122,26 @@ export default function SaleScreen() {
 
       <View style={s.card}>
         <Text style={s.h2}>Dates in this sale</Text>
-        <Text style={s.muted}>Tap Remind me and Curva nudges you the day before and right before {sale.kind === "offer" ? "it" : "the queue"} opens.</Text>
+        <Text style={s.muted}>{open ? "This listed sale window has opened. Check eligibility, timing and ticket availability with the official seller." : "Save reminders for the selected event and its supported future sale windows. This does not guarantee access or ticket availability."}</Text>
         {sale.kind === "presale" && !open ? <SignupTracker title={`${sale.performer ?? sale.title} ${sale.label.replace(/^Presale:\s*/i, "")}`} providerEventId={sale.dates[0]?.id} presaleOpensAt={sale.start} /> : null}
-        {sale.dates.map((date: PresaleDate) => {
+        {dates.map((date: PresaleDate) => {
           const state = saved[date.id];
+          const confirm = selected === date.id && Boolean(session);
+          const disabled = checking || state === "saving" || state === "on" || state === "not-watching";
           return (
             <View key={date.id} style={s.date}>
+              {confirm && !open && state !== "on" && state !== "not-watching" ? <Text style={s.muted}>Your selected date. Confirm reminders below.</Text> : null}
               <Text style={s.dateLine}>{showDate(date.date)}</Text>
               <Text style={s.venue}>
                 {date.venue}, {date.city}
                 {date.region ? `, ${date.region}` : ""}
               </Text>
-              <View style={s.actions}>
+              {!open ? <View style={s.actions}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remind me about ${date.name} on ${showDate(date.date)}`}
-                  accessibilityState={{ disabled: state !== undefined, checked: state === "on" }}
-                  disabled={state !== undefined}
+                  accessibilityLabel={`${confirm ? "Confirm reminders for" : "Remind me about"} ${date.name} on ${showDate(date.date)}`}
+                  accessibilityState={{ disabled, checked: state === "on" }}
+                  disabled={disabled}
                   onPress={() => void remind(date, sale)}
                   style={[s.remind, state === "on" && s.remindOn]}
                 >
@@ -137,12 +151,12 @@ export default function SaleScreen() {
                     color={state === "on" ? brand.navy : "white"}
                   />
                   <Text style={[s.remindText, state === "on" && { color: brand.navy }]}>
-                    {state === "on" ? "Reminder on" : state === "saving" ? "Saving…" : "Remind me"}
+                    {checking ? "Checking…" : state === "on" ? "Reminder saved" : state === "saving" ? "Saving…" : state === "off" ? "Enable reminders" : state === "not-watching" ? "Not watching" : confirm ? "Confirm reminders" : "Remind me"}
                   </Text>
                 </Pressable>
-              </View>
+              </View> : null}
               {open ? (
-                <TicketHandoff label="Get tickets at face value" onPress={() => void buyThenAsk({ id: date.id, name: date.name, date: date.date, venue: date.venue, city: date.city, officialUrl: date.officialUrl }, session?.token)} />
+                <TicketHandoff label="Check official tickets" onPress={() => void buyThenAsk({ id: date.id, name: date.name, date: date.date, venue: date.venue, city: date.city, officialUrl: date.officialUrl }, session?.token)} />
               ) : (
                 <Pressable
                   accessibilityRole="link"
