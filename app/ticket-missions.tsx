@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Body, Button, Card, Heading, Input, Screen, State, Title } from "../components/ui";
@@ -8,8 +8,10 @@ import { useSession } from "../lib/session";
 import { openOfficialTickets } from "../lib/official";
 import { shareWithFriend } from "../lib/share";
 import { rememberMissionReturn } from "../lib/ticket-mission-return";
-import { alertLabel, missionCriteria, missionNextStep, missionSharePath, outcomeLabels, validMissionId, type MissionOutcome, type MissionResponse } from "../lib/ticket-mission-model";
+import { alertLabel, missionCriteria, missionNextStep, missionSaleFocus, missionCalendarPath, missionEventPassed, missionDisrupted, missionSourceCurrent, missionSharePath, outcomeLabels, validMissionId, type MissionOutcome, type MissionResponse } from "../lib/ticket-mission-model";
 import type { Event } from "../lib/types";
+import { useNow } from "../lib/time";
+import { config } from "../lib/config";
 import { colors, space } from "../lib/theme";
 
 const dateLabel = (value:string) => /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value+"T12:00:00Z").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"}) : "Date to be confirmed";
@@ -48,6 +50,11 @@ export default function TicketMissions(){
   },[eventId,session,params.quantity,params.budget]);
   useFocusEffect(useCallback(()=>{if(ready)void load(true).catch(()=>undefined);return()=>{generation.current++;};},[load,ready]));
   const plan=data?.plans.find(p=>p.event.id===eventId), event=data?.preview??plan?.event;
+  const now=useNow();
+  const focus=event?missionSaleFocus(event,plan?.outcome??"looking",now):undefined;
+  const calendar=event?missionCalendarPath(event,focus,now):undefined;
+  const actionable=!!event&&!missionEventPassed(event,now)&&!missionDisrupted(event);
+  const next=event?missionNextStep(event,plan?.outcome??"looking",now):undefined;
   const criteria=missionCriteria(quantity,budget), dirty=!!plan&&!!criteria&&(criteria.quantity!==plan.quantity||criteria.maximumPricePerTicket!==plan.maximumPricePerTicket);
   const openPlan=(id:string)=>router.push({pathname:"/ticket-missions",params:{eventId:id}});
   async function search(){
@@ -71,7 +78,7 @@ export default function TicketMissions(){
     finally{inFlight.current=false;setBusy(false);}
   }
   async function save(){
-    if(!event||!criteria)return;
+    if(!event||!criteria||(!plan&&!actionable))return;
     if(!session){
       try{await rememberMissionReturn(event.id,quantity,budget);router.push("/auth");}
       catch(e){setError(e instanceof Error?e.message:"Could not retain preferences. Try again.");}
@@ -80,7 +87,7 @@ export default function TicketMissions(){
     await mutate({action:"save",eventId:event.id,...criteria,source:"ios"},"Ticket plan saved to your account. Alerts are separate.");
   }
   async function enableAlert(){
-    if(!session||!plan||!event||dirty||plan.alert!=="none"||inFlight.current)return;
+    if(!session||!plan||!event||!actionable||dirty||plan.alert!=="none"||inFlight.current)return;
     inFlight.current=true;setBusy(true);setError("");setNotice("");
     const user=session.user.id;
     try{
@@ -91,7 +98,7 @@ export default function TicketMissions(){
     finally{inFlight.current=false;setBusy(false);}
   }
   async function enableReminders(){
-    if(!session||!plan||!event||event.sourceStatus!=="reported"||!event.windows.length||inFlight.current)return;
+    if(!session||!plan||!event||!actionable||!missionSourceCurrent(event,Date.now())||!event.windows.some(w=>Date.parse(w.start)>Date.now())||inFlight.current)return;
     inFlight.current=true;setBusy(true);setError("");setNotice("");
     const user=session.user.id;
     try {
@@ -113,21 +120,34 @@ export default function TicketMissions(){
       <Body muted>{plan?outcomeLabels[plan.outcome]:"Preview · not saved"}</Body>
       <Heading>{event.name}</Heading>
       <Body>{dateLabel(event.date)} · {[event.venue,event.city].filter(Boolean).join(", ")}</Body>
-      <View style={s.next}><Body muted>Your next step</Body><Heading>{missionNextStep(event,plan?.outcome??"looking").title}</Heading><Body>{missionNextStep(event,plan?.outcome??"looking").body}</Body></View>
+      <View style={s.next}><Body muted>Your next step</Body><Heading>{next?.title}</Heading><Body>{next?.body}</Body></View>
+      {focus&&<View style={s.next} accessibilityLabel="Sale-day guide">
+        <Body muted>{focus.phase==="start-passed"?"Listed start has passed":"Next listed sale"}</Body>
+        <Heading>{focus.window.label}</Heading>
+        <Body>{windowLabel(focus.window.start,focus.window.timeZone)}{focus.startsIn?` · In ${focus.startsIn}`:""}</Body>
+        <Body muted>{focus.window.kind==="presale"?"Restricted access may apply. Confirm registration and eligibility with the seller.":"Check the latest sale details and any restrictions with the seller."} A listed time does not establish availability.</Body>
+        <Body>1. Confirm your seller account and any required access.</Body>
+        <Body>2. Have your ticket quantity and budget ready; check the full price including fees.</Body>
+        <Body>3. Follow the seller's queue and checkout instructions.</Body>
+        {event.officialUrl&&<Button label="Check official seller" onPress={()=>void openOfficialTickets(event.officialUrl)}/>}
+        {calendar&&<><Button label="Open sale calendar file" variant="secondary" onPress={()=>void Linking.openURL(config.apiUrl+calendar).catch(()=>Alert.alert("Couldn't open calendar file","Refresh your plan and try again."))}/><Body muted>Import the calendar file and set a reminder if you wish. It does not automatically update if the sale time changes.</Body></>}
+      </View>}
       <Body muted>Source: Ticketmaster listing{event.checkedAt?` · Last catalog check ${new Date(event.checkedAt).toLocaleDateString()}`:" · Check time unavailable"}.</Body>
       {event.sourceStatus!=="reported"&&<Body>{event.sourceNotice??"Sale timing and availability are not confirmed."}</Body>}
       {event.guidePath&&/^\/(presales\/[a-z0-9-]+|ticket-plan\/bon-jovi)$/.test(event.guidePath)&&<Button variant="secondary" label="Registration and sale information" onPress={()=>void WebBrowser.openBrowserAsync("https://joincurva.com"+event.guidePath).catch(()=>undefined)}/>}
-      {event.windows.map(w=><View key={w.label+w.start} style={s.window}><Body>{w.label}</Body><Body>{windowLabel(w.start,w.timeZone)}</Body><Body muted>{w.kind==="presale"?"Confirm registration and eligibility with the official seller.":"Confirm time with the official seller."}</Body></View>)}
+      {missionSourceCurrent(event,now)&&event.windows.filter(w=>Date.parse(w.start)>now).map(w=><View key={w.label+w.start} style={s.window}><Body>{w.label}</Body><Body>{windowLabel(w.start,w.timeZone)}</Body><Body muted>{w.kind==="presale"?"Confirm registration and eligibility with the official seller.":"Confirm time with the official seller."}</Body></View>)}
+      <Button variant="secondary" label="Refresh listing" disabled={busy} onPress={()=>void load().catch(()=>undefined)}/>
       <Body>Number of tickets</Body><Input accessibilityLabel="Number of tickets" keyboardType="number-pad" value={quantity} onChangeText={setQuantity} maxLength={2}/>
       <Body>Budget per ticket (USD, optional)</Body><Input accessibilityLabel="Budget per ticket in US dollars" keyboardType="decimal-pad" placeholder="No limit" value={budget} onChangeText={setBudget} maxLength={9}/>
-      <Button label={plan?(dirty?"Save preferences":"Plan saved"):session?"Save my ticket plan":"Sign in to save this plan"} disabled={!criteria||busy||!data||Boolean(plan&&!dirty)} onPress={()=>void save()}/>
+      {criteria?.maximumPricePerTicket!=null&&<Body muted>Your total target: {new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(criteria.quantity*criteria.maximumPricePerTicket)} for {criteria.quantity} tickets. Check the final total including fees.</Body>}
+      <Button label={plan?(dirty?"Save preferences":"Plan saved"):session?"Save my ticket plan":"Sign in to save this plan"} disabled={!criteria||busy||!data||(!plan&&!actionable)||Boolean(plan&&!dirty)} onPress={()=>void save()}/>
       {!session&&<Body muted>Preview your plan without an account. Signing in saves it across devices. Nothing is being monitored yet.</Body>}
       {!!plan&&session&&<>
         <Body>{plan.reminder==="on"?"Sale-time reminders enabled (delivery not confirmed)":plan.reminder==="not-watching"?"Sale-time reminders no longer needed":"Sale-time reminders not enabled"}</Body>
-        {plan.outcome!=="got_tickets"&&plan.reminder!=="on"&&event.sourceStatus==="reported"&&event.windows.length>0?<><Body muted>Reminders are for supported seller-listed sale windows. Confirm eligibility; some windows are restricted.</Body><Button variant="secondary" label="Enable sale-time reminders" disabled={busy} onPress={()=>void enableReminders()}/></>:null}
+        {actionable&&plan.outcome!=="got_tickets"&&plan.reminder!=="on"&&missionSourceCurrent(event,now)&&event.windows.some(w=>Date.parse(w.start)>now)?<><Body muted>Reminders are for supported seller-listed sale windows. Confirm eligibility; some windows are restricted.</Body><Button variant="secondary" label="Enable sale-time reminders" disabled={busy} onPress={()=>void enableReminders()}/></>:null}
         {plan.reminder==="on"&&<Button label="Manage sale-time reminders" variant="secondary" onPress={()=>router.push("/(tabs)/presales")}/>}
         <Body>{alertLabel(plan.alert)}</Body><Body muted>Alerts watch supported official listing changes, not exact seat inventory or guaranteed prices.</Body>
-        {plan.alert==="none"&&plan.outcome!=="got_tickets"?<Button label="Enable email alert" disabled={busy||dirty||!event.officialUrl||/cancel|postpon/i.test(event.saleStatus??"")} onPress={()=>void enableAlert()}/>:plan.alert!=="none"?<Button label="Manage existing alert" variant="secondary" onPress={()=>router.push("/(tabs)/alerts")}/>:null}
+        {actionable&&plan.alert==="none"&&plan.outcome!=="got_tickets"?<Button label="Enable email alert" disabled={busy||dirty||!event.officialUrl||/cancel|postpon/i.test(event.saleStatus??"")} onPress={()=>void enableAlert()}/>:plan.alert!=="none"?<Button label="Manage existing alert" variant="secondary" onPress={()=>router.push("/(tabs)/alerts")}/>:null}
         {plan.outcome!=="got_tickets"?<>
           <Button variant="secondary" label="I've registered" disabled={busy||plan.outcome==="registered"} onPress={()=>outcome("registered")}/>
           <Button variant="secondary" label="Still looking" disabled={busy||plan.outcome==="still_looking"} onPress={()=>outcome("still_looking")}/>
@@ -135,7 +155,7 @@ export default function TicketMissions(){
         </>:<Button label="Open My Shows" onPress={()=>plan.fanEventId?router.push({pathname:"/show/[id]",params:{id:plan.fanEventId}}):router.push("/(tabs)")}/>}
         <Button label="Remove plan" variant="danger" disabled={busy} onPress={()=>Alert.alert("Remove ticket plan?","Existing alerts and shows will not be changed.",[{text:"Cancel"},{text:"Remove",style:"destructive",onPress:()=>void mutate({action:"remove",eventId:event.id},"Plan removed. Existing alerts and shows were not changed.")}])}/>
       </>}
-      {event.officialUrl&&<Button label="Check official seller" variant="secondary" onPress={()=>void openOfficialTickets(event.officialUrl)}/>}
+      {!focus&&event.officialUrl&&<Button label="Check official seller" variant="secondary" onPress={()=>void openOfficialTickets(event.officialUrl)}/>}
       <Button label="Share event plan" variant="secondary" onPress={()=>void shareWithFriend("ticket-mission",`${event.name} · ${dateLabel(event.date)}. Make your own ticket plan on Curva: https://joincurva.com${missionSharePath(event.id)}`)}/>
       <Button label="Explore other dates" variant="secondary" onPress={()=>event.performer?router.push({pathname:"/presales/[performer]",params:{performer:event.performer}}):router.push("/(tabs)/discover")}/>
     </Card>}

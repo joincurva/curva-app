@@ -6,7 +6,7 @@ export type MissionEvent = {
   id: string; name: string; date: string; venue: string; city: string;
   performer?: string; officialUrl?: string; saleStatus?: string; checkedAt?: string;
   sourceStatus: "reported" | "provisional" | "unknown"; sourceNotice?: string; guidePath?: string; sourceUrl?: string;
-  windows: MissionWindow[];
+  windows: MissionWindow[]; recentWindow?: MissionWindow; eventTimeZone?: string;
 };
 export type TicketMission = {
   event: MissionEvent; quantity: number; maximumPricePerTicket: number | null;
@@ -29,17 +29,75 @@ export const outcomeLabels: Record<MissionOutcome, string> = {
   looking: "Looking for tickets", registered: "Registration marked complete",
   still_looking: "Still looking", got_tickets: "Tickets secured (fan reported)",
 };
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+export const MISSION_SOURCE_MAX_AGE = 7 * DAY;
+export const MISSION_RECENT_SALE_AGE = DAY;
+export function missionDisrupted(event: MissionEvent) {
+  return /cancel|postpon|resched/i.test(event.saleStatus ?? "");
+}
+/** Keep same-day events actionable. If the venue zone is unknown, allow the last UTC-12 calendar day. */
+export function missionEventPassed(event: MissionEvent, now = Date.now()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(event.date)) return false;
+  const midnight = Date.parse(event.date + "T00:00:00Z");
+  if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0,10) !== event.date) return false;
+  if (event.eventTimeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US",{timeZone:event.eventTimeZone, year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(now));
+      const part=(key:string)=>parts.find(p=>p.type===key)?.value;
+      return `${part("year")}-${part("month")}-${part("day")}` > event.date;
+    } catch {}
+  }
+  return now >= midnight + DAY + 12 * HOUR;
+}
+export function missionSourceCurrent(event: MissionEvent, now = Date.now()) {
+  const checked = Date.parse(event.checkedAt ?? "");
+  return event.sourceStatus === "reported" && Number.isFinite(checked) && checked <= now && now-checked <= MISSION_SOURCE_MAX_AGE;
+}
+export type MissionSaleFocus = { phase:"upcoming"|"soon"|"imminent"|"start-passed"; window:MissionWindow; startsIn?:string };
+/** A clock transition does not establish availability, queue access or eligibility. */
+export function missionSaleFocus(event: MissionEvent, outcome: MissionOutcome, now = Date.now()): MissionSaleFocus | undefined {
+  if (outcome==="got_tickets" || missionDisrupted(event) || missionEventPassed(event,now) || !missionSourceCurrent(event,now)) return undefined;
+  const windows = [...event.windows, ...(event.recentWindow?[event.recentWindow]:[])].filter(w =>
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(w.start) && Number.isFinite(Date.parse(w.start))
+    && (w.kind==="presale"||w.kind==="onsale") && !!w.timeZone
+  ).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
+  const next=windows.find(w=>Date.parse(w.start)>now);
+  const last=windows.filter(w=>Date.parse(w.start)<=now && now-Date.parse(w.start)<=MISSION_RECENT_SALE_AGE).at(-1);
+  if (last && (!next || Date.parse(next.start)-now>HOUR)) return {phase:"start-passed",window:last};
+  if (!next) return undefined;
+  const left=Date.parse(next.start)-now;
+  const minutes=Math.max(1,Math.ceil(left/60_000)), hours=Math.floor(minutes/60), days=Math.floor(hours/24);
+  const startsIn=days>0?`${days}d ${hours%24}h`:hours>0?`${hours}h ${minutes%60}m`:`${minutes} min`;
+  return {phase:left<=HOUR?"imminent":left<=DAY?"soon":"upcoming",window:next,startsIn};
+}
+export function missionCalendarPath(event: MissionEvent, focus: MissionSaleFocus | undefined, now = Date.now()) {
+  if (!focus || focus.phase==="start-passed" || Date.parse(focus.window.start)<=now || !missionSourceCurrent(event,now) || !validMissionId(event.id)) return undefined;
+  return `/api/ticket-plans/calendar?eventId=${encodeURIComponent(event.id)}&start=${encodeURIComponent(focus.window.start)}&kind=${focus.window.kind}`;
+}
 export function missionNextStep(event: MissionEvent, outcome: MissionOutcome, now = Date.now()) {
+  if (missionDisrupted(event)) return { title: "Confirm the event status", body: "The seller listing reports a cancellation, postponement or rescheduling. Check the official seller or venue before making plans." };
+  if (missionEventPassed(event,now)) return { title: "This event date has passed", body: "Review My Shows if you attended, or find another date." };
   if (outcome === "got_tickets") return { title: "Get ready for show day", body: "Your fan-reported ticket outcome is saved. Open My Shows for venue information and planning." };
-  if (/cancel|postpon/i.test(event.saleStatus ?? "")) return { title: "Confirm the event status", body: "The seller listing reports a cancellation or postponement. Check the official seller or venue before making plans." };
-  if (event.sourceStatus !== "reported") return { title: "Confirm sale details", body: event.sourceNotice ?? "Curva does not have a recent confirmed listing for this event. Check the official source; do not rely on an unverified time." };
-  const upcoming = event.windows.find((w) => Date.parse(w.start) > now);
-  if (outcome === "still_looking") return { title: "Find the next legitimate opportunity", body: upcoming ? "Review the next seller-listed window and its eligibility. Check official availability and other dates; there is no guaranteed inventory." : "Check the official seller for releases and other dates. A supported alert can watch listing changes, but cannot guarantee tickets." };
-  if (upcoming?.kind === "presale") return outcome === "registered"
+  if (!missionSourceCurrent(event,now)) return { title: "Confirm sale details", body: event.sourceNotice ?? "Curva does not have a recent confirmed listing for this event. Check the official source; do not rely on an unverified time." };
+  const focus=missionSaleFocus(event,outcome,now);
+  if (focus?.phase==="start-passed") return { title: "Check the official seller now", body: "A seller-listed start time has passed. The seller controls whether the sale is open, your access and inventory. If you miss out, keep your plan and check other dates." };
+  if (focus?.phase==="imminent") return { title: "Your listed sale starts soon", body: "Confirm the latest time and eligibility on the official site. Sign into your seller account, review quantity and total cost, and follow the seller's queue instructions. Curva cannot hold tickets." };
+  if (outcome === "still_looking") return { title: "Find the next legitimate opportunity", body: focus ? "Review the next seller-listed window and its eligibility. Check official availability and other dates; there is no guaranteed inventory." : "Check the official seller for releases and other dates. A supported alert can watch listing changes, but cannot guarantee tickets." };
+  if (focus?.window.kind === "presale") return outcome === "registered"
     ? { title: "Prepare for the listed presale", body: "You marked registration complete. Confirm your eligibility, access code if required, and seller account before the window." }
     : { title: "Check presale access", body: "Confirm registration, eligibility and any required code with the official seller. Curva has not registered you or secured access." };
-  if (upcoming) return { title: "Prepare for general on-sale", body: "Confirm the seller-listed time, account and budget. The ticket seller controls inventory and checkout." };
+  if (focus) return { title: "Prepare for general on-sale", body: "Confirm the seller-listed time, account and budget. The ticket seller controls inventory and checkout." };
   return { title: "Check the official seller", body: "No future eligible sale time is confirmed in Curva's current listing. Check availability and supported alternatives directly." };
+}
+/** Prioritize a real, near-term ticket opportunity, not whichever plan was edited last. */
+export function priorityMission(plans: readonly TicketMission[], now=Date.now()) {
+  const phaseRank={imminent:0,"start-passed":1,soon:2,upcoming:3};
+  return plans.filter(p=>p.outcome!=="got_tickets" && !missionDisrupted(p.event) && !missionEventPassed(p.event,now)).map(p=>{
+    const focus=missionSaleFocus(p.event,p.outcome,now);
+    const date=Date.parse(p.event.date+"T00:00:00Z");
+    return {p,rank:focus?phaseRank[focus.phase]:4,when:focus?Date.parse(focus.window.start):Number.isFinite(date)?date:Infinity};
+  }).sort((a,b)=>a.rank-b.rank || a.when-b.when || b.p.updatedAt.localeCompare(a.p.updatedAt))[0]?.p;
 }
 /** Only an exact criteria match with a currently active verified alert counts. */
 export function missionAlertState(alerts: readonly { quantity: number; maximumPricePerTicket: number | null; status: string; marketPreference: string | null; notificationPreference: string | null; verified: boolean }[], quantity: number, budget: number | null): MissionAlert {
