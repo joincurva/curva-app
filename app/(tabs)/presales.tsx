@@ -13,7 +13,7 @@ import { FollowButton } from "../../components/follow-button";
 import { Ionicons } from "@expo/vector-icons";
 import { getPerformer, getPresales, searchPerformers, type PerformerMatch } from "../../lib/api";
 import { useReminders } from "../../lib/remind";
-import { countdown, dayLabel, showDate, useNow } from "../../lib/time";
+import { saleCountdown, dayLabel, showDate, useNow } from "../../lib/time";
 import { brand, colors, radius, space } from "../../lib/theme";
 import { isBonJoviSale, otherPlanSales, ticketPlanFor, type TicketPlan } from "../../lib/ticket-plan";
 import type { PresaleWindow } from "../../lib/types";
@@ -45,7 +45,7 @@ function Window({ sale, reminders }: { sale: PresaleWindow; reminders: ReturnTyp
         </View>
         <View style={s.metaRow}>
           <Text style={[s.badge, sale.kind === "onsale" ? s.onsale : sale.kind === "offer" ? s.offer : s.presale]}>{sale.label}</Text>
-          <Text style={s.count}>{countdown(sale.start, now)}</Text>
+          <Text style={s.count}>{saleCountdown(sale, now)}</Text>
         </View>
         {sale.sourceNotice ? <Text style={s.provisional}>Provisional — confirm with club and seller</Text> : null}
       </Pressable>

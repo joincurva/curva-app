@@ -10,7 +10,7 @@ import { SourceNotice } from "../../components/source-notice";
 import { otherPlanSales, ticketPlanFor, withoutPlanDates } from "../../lib/ticket-plan";
 import { getPerformer } from "../../lib/api";
 import { brand, colors, radius, space } from "../../lib/theme";
-import { countdown, dayLabel, showDate, useNow } from "../../lib/time";
+import { saleCountdown, dayLabel, showDate, useNow } from "../../lib/time";
 import type { Event, Performer, PerformerDate } from "../../lib/types";
 
 /** Artist, team or show hub: follow, official sales, the dates nearest you, and every date. */
@@ -79,7 +79,7 @@ export default function PerformerHub() {
             >
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.rowTitle}>{sale.label}{sale.sourceNotice ? " · Provisional" : ""}</Text>
-                <Text style={s.rowMeta}>{dayLabel(sale.start, sale.timeZone)} · {sale.time} · {countdown(sale.start, now)}</Text>
+                <Text style={s.rowMeta}>{dayLabel(sale.start, sale.timeZone)} · {sale.time} · {saleCountdown(sale, now)}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
             </Pressable>

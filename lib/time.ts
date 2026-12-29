@@ -13,6 +13,13 @@ export function showDate(date: string) {
   });
 }
 
+/** Countdown for a sale window. Unconfirmed (provisional) windows never read as a firm start: "Seller-listed · opens in 2d 4h", "Seller-listed time passed". */
+export function saleCountdown(sale: { start: string; sourceNotice?: unknown }, now: number) {
+  const c = countdown(sale.start, now);
+  if (!sale.sourceNotice || !c) return c;
+  return c === "Open now" ? "Seller-listed time passed · check the club" : `Seller-listed · ${c.charAt(0).toLowerCase()}${c.slice(1)}`;
+}
+
 /** "Opens in 2d 4h", "Opens in 12m 08s", or "Open now". */
 export function countdown(startIso: string, now: number) {
   const ms = new Date(startIso).getTime() - now;
