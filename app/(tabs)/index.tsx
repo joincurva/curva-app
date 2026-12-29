@@ -101,7 +101,24 @@ export default function Home() {
     <Screen>
       <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading && soon.length > 0} onRefresh={() => void load()} />}>
         <View style={s.band}>
-          <Text style={s.brand}>curva</Text>
+          <View style={s.brandRow}>
+            <Text style={s.brand}>curva</Text>
+            {ready && !session ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Sign in or create a free account"
+                hitSlop={10}
+                onPress={() => {
+                  void reportStep("auth_opened");
+                  router.push("/auth");
+                }}
+                style={s.signIn}
+              >
+                <Ionicons name="person-circle-outline" size={18} color={brand.navy} />
+                <Text style={s.signInText}>Sign in</Text>
+              </Pressable>
+            ) : null}
+          </View>
           <Text style={s.headline}>Your live-event life, in one place.</Text>
           <Text style={s.sub}>Follow who you love once. Curva gets you to every presale on time, sends you to the official seller at face value, then helps you plan the night.</Text>
           {!session && !follows.length ? (
@@ -248,6 +265,9 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
+  brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  signIn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: brand.gold, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, minHeight: 36 },
+  signInText: { fontFamily: "Manrope-ExtraBold", color: brand.navy, fontSize: 15, fontWeight: "800" },
   musicCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: brand.navy, borderRadius: 18, padding: 16, borderWidth: 2, borderColor: brand.gold },
   musicIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: brand.gold, alignItems: "center", justifyContent: "center" },
   musicTitle: { fontFamily: "Manrope-Bold", fontWeight: "800", fontSize: 18, color: "#FFFFFF" },

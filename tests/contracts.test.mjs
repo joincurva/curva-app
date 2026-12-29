@@ -116,3 +116,9 @@ test("team colors: real accents for pro teams, readable, never logos", async () 
   assert.equal(t.teamColorsByName("Noah Kahan"), undefined);
   assert.doesNotMatch(read("app/presales/[performer].tsx"), /<Image[^>]*logo/i);
 });
+
+test("signed-out fans can sign in right from Home", () => {
+  const home = read("app/(tabs)/index.tsx");
+  assert.match(home, /accessibilityLabel="Sign in or create a free account"/);
+  assert.match(home, /ready && !session \? \(/);
+});
