@@ -2,7 +2,7 @@ import { Alert } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { markGoing, type GoingInput } from "./api";
-import { openOfficialTickets } from "./official";
+import { openOfficialTickets, whenBackInCurva } from "./official";
 import { askForRatingAfterGoodMoment } from "./review";
 import { shareWithFriend } from "./share";
 
@@ -12,12 +12,17 @@ export function goingShareText(event: GoingInput) {
 }
 
 /**
- * Opens the official page inside Curva. When the fan taps Done, ask whether they got tickets,
- * so the show lands in My Shows without them doing anything else.
+ * Opens the official page in the seller's app or the fan's browser. When they come back to Curva,
+ * ask whether they got tickets, so the show lands in My Shows without them doing anything else.
  */
 export async function buyThenAsk(event: GoingInput, token?: string) {
   const opened = await openOfficialTickets(event.officialUrl);
   if (!opened) return;
+  if (opened === "external") whenBackInCurva(() => askAfterHandoff(event, token));
+  else askAfterHandoff(event, token);
+}
+
+function askAfterHandoff(event: GoingInput, token?: string) {
   if (!token) {
     Alert.alert("Got tickets?", "Sign in and Curva keeps your shows in one place, with a countdown and a show-day plan.", [
       { text: "Not now", style: "cancel" },

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { openOfficialSource } from "../../lib/official";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import * as WebBrowser from "expo-web-browser";
 import { State } from "../../components/ui";
 import { FollowButton } from "../../components/follow-button";
 import { NativeTicketPlan } from "../../components/ticket-plan";
@@ -39,7 +39,7 @@ export default function PerformerHub() {
   );
   const fallbackName = decodeURIComponent(performer).replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   const name = data?.name ?? givenName ?? fallbackName;
-  const openOfficial = () => officialUrl && void WebBrowser.openBrowserAsync(officialUrl, { controlsColor: brand.navy, dismissButtonStyle: "done" }).catch(() => undefined);
+  const openOfficial = () => openOfficialSource(officialUrl);
   const openDate = (d: PerformerDate) => {
     const event: Event = { id: d.id, name: d.name, category: "", date: d.date, time: d.time, venue: d.venue, city: d.city, region: d.region, officialUrl: d.officialUrl, saleStatus: d.saleStatus, source: "Ticketmaster" };
     router.push({ pathname: "/event/[id]", params: { id: d.id, event: JSON.stringify(event) } });

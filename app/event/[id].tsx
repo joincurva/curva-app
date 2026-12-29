@@ -99,7 +99,7 @@ export default function EventDetail() {
       <View style={s.card}>
         <Text style={s.h2}>Tickets</Text>
         {verified ? (
-          <TicketHandoff label="Get tickets at face value" onPress={() => void buyThenAsk({ id: event.id, name: event.name, date: event.date, venue: event.venue, city: event.city, officialUrl: event.officialUrl }, session?.token)} />
+          <TicketHandoff label="Get tickets at face value" onPress={() => void buyThenAsk({ id: event.id, name: event.name, date: event.date, venue: event.venue, city: event.city, officialUrl: event.officialUrl }, session?.token)} officialUrl={event.officialUrl} />
         ) : (
           <Text style={s.muted}>
             Curva doesn&apos;t have a verified official page for this event yet. Set a Ticket Alert and we&apos;ll tell you

@@ -1,13 +1,13 @@
 import React from "react";
+import { openOfficialSource } from "../lib/official";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as WebBrowser from "expo-web-browser";
 import { brand, colors, radius, space } from "../lib/theme";
 import type { SaleSourceNotice } from "../lib/types";
 
 /** Official sources don't confirm this sale yet: say so, with the date Curva checked and the official page. Same wording as the website. */
 export function SourceNotice({ notice, onDark = false }: { notice: SaleSourceNotice; onDark?: boolean }) {
-  const open = () => void WebBrowser.openBrowserAsync(notice.sourceUrl, { controlsColor: brand.navy, dismissButtonStyle: "done" }).catch(() => undefined);
+  const open = () => openOfficialSource(notice.sourceUrl);
   return (
     <View style={[s.box, onDark && s.boxDark]} accessibilityRole="summary">
       <View style={s.head}>

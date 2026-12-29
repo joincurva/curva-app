@@ -1,16 +1,16 @@
 import React, { useEffect, useRef } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import * as WebBrowser from "expo-web-browser";
+import { openOfficialSource } from "../lib/official";
 import { FollowButton } from "./follow-button";
 import { isOfficialPlanUrl, ticketPlanShareUrl, type TicketPlan } from "../lib/ticket-plan";
 import { reportStep } from "../lib/install";
 import { shareWithFriend } from "../lib/share";
-import { brand, colors, radius, space } from "../lib/theme";
+import { colors, radius, space } from "../lib/theme";
 
 function openSource(url: string, step?: "ticket_plan_registration_clicked" | "ticket_plan_venue_clicked") {
   if (!isOfficialPlanUrl(url)) return;
   if (step) void reportStep(step);
-  void WebBrowser.openBrowserAsync(url, { controlsColor: brand.navy, dismissButtonStyle: "done" }).catch(() => Alert.alert("Couldn't open the official source", "Try again in a moment."));
+  openOfficialSource(url);
 }
 function sourceLabel(url: string) {
   const host = new URL(url).hostname;

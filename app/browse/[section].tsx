@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { openOfficialSource } from "../../lib/official";
 import { FlatList, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import * as WebBrowser from "expo-web-browser";
 import { FollowButton } from "../../components/follow-button";
 import { State } from "../../components/ui";
 import { getBrowse, performerSlug, type BrowseBroadway, type BrowseChampionships, type BrowseTeams } from "../../lib/api";
@@ -17,7 +17,7 @@ const COPY: Record<Section, { title: string; intro: string }> = {
   championships: { title: "Playoffs and championships", intro: "The big games fans plan around. Official dates appear here as soon as they're listed, with a link straight to the official sale." },
 };
 
-const open = (url: string) => void WebBrowser.openBrowserAsync(url, { controlsColor: brand.navy, dismissButtonStyle: "done" }).catch(() => undefined);
+const open = (url: string) => openOfficialSource(url);
 const dateLabel = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const saleLabel = (iso: string, timeZone: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "short" });
 

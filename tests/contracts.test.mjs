@@ -61,7 +61,7 @@ test("provisional sale windows are labeled everywhere and never shared as confir
   assert.match(types,/ticketPlan\?: TicketPlan; sourceNotice\?: SaleSourceNotice/);
   assert.match(remind,/if \(sale\.sourceNotice\) return `\$\{sale\.sourceNotice\.shareText\}/);
   assert.match(notice,/Not confirmed by the club yet/);
-  assert.match(notice,/openBrowserAsync\(notice\.sourceUrl/);
+  assert.match(notice,/openOfficialSource\(notice\.sourceUrl/);
   assert.match(read("app/sale/[key].tsx"),/<SourceNotice notice=\{sale\.sourceNotice\} onDark \/>/);
   assert.match(read("app/presales/[performer].tsx"),/<SourceNotice notice=\{data\.sourceNotice\} \/>/);
   assert.match(read("app/(tabs)/presales.tsx"),/Provisional — confirm with club and seller/);
@@ -92,4 +92,15 @@ test("teams screen has search that finds a team by nickname or city", async () =
   assert.equal(filterTeams(leagues, "nfl")[0].teams.length, 1);
   assert.equal(filterTeams(leagues, "zzz").length, 0);
   assert.match(read("app/browse/[section].tsx"), /accessibilityLabel="Search teams"/);
+});
+
+test("official ticket handoff uses the system (seller app or default browser) with fallbacks", () => {
+  const src = read("lib/official.ts");
+  assert.match(src, /Linking\.openURL\(raw\)/, "hand the exact https URL to iOS so universal links and the default browser apply");
+  assert.match(src, /openInCurva/, "keeps an in-Curva fallback");
+  assert.match(src, /Copy or share link/, "copy/share fallback");
+  assert.doesNotMatch(src, /ticketmaster:\/\/|tmapp:/i, "no undocumented app schemes");
+  assert.match(read("lib/got-tickets.ts"), /whenBackInCurva/, "asks 'got tickets?' when the fan comes back");
+  assert.match(read("components/handoff.tsx"), /Other ways to open/);
+  for (const f of ["app/presales/[performer].tsx", "app/browse/[section].tsx", "components/source-notice.tsx", "components/ticket-plan.tsx"]) assert.doesNotMatch(read(f), /WebBrowser\.openBrowserAsync/, `${f} should open official sources via openOfficialSource`);
 });
