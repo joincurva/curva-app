@@ -82,3 +82,14 @@ test("provisional sales never show a firm countdown", async () => {
     assert.match(time.saleCountdown({ start: "2027-01-08T15:00:00Z" }, now), /^Opens in/);
   }
 });
+
+test("teams screen has search that finds a team by nickname or city", async () => {
+  const { filterTeams } = await import("../lib/team-search.ts");
+  const leagues = [{ title: "NBA", teams: [{ name: "New York Knicks", slug: "new-york-knicks" }, { name: "Boston Celtics", slug: "boston-celtics" }] }, { title: "NFL", teams: [{ name: "New York Jets", slug: "new-york-jets" }] }];
+  assert.deepEqual(filterTeams(leagues, "knicks")[0].teams.map((t) => t.slug), ["new-york-knicks"]);
+  assert.equal(filterTeams(leagues, "ny")[0].teams.length, 2);
+  assert.equal(filterTeams(leagues, "ny jets")[0].teams[0].slug, "new-york-jets");
+  assert.equal(filterTeams(leagues, "nfl")[0].teams.length, 1);
+  assert.equal(filterTeams(leagues, "zzz").length, 0);
+  assert.match(read("app/browse/[section].tsx"), /accessibilityLabel="Search teams"/);
+});

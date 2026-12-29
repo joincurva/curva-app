@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
@@ -7,6 +7,7 @@ import { FollowButton } from "../../components/follow-button";
 import { State } from "../../components/ui";
 import { getBrowse, performerSlug, type BrowseBroadway, type BrowseChampionships, type BrowseTeams } from "../../lib/api";
 import { monogram, stageColor } from "../../lib/identity";
+import { filterTeams } from "../../lib/team-search";
 import { brand, colors, radius, space } from "../../lib/theme";
 
 type Section = "teams" | "broadway" | "championships";
@@ -63,19 +64,42 @@ function useData<T>(section: Section) {
 function Teams() {
   const { data, error, loading, load } = useData<BrowseTeams>("teams");
   const list = useRef<SectionList>(null);
-  const sections = useMemo(() => (data?.leagues ?? []).map((league) => ({ title: league.title, data: league.teams })), [data]);
+  const [query, setQuery] = useState("");
+  const searching = query.trim().length > 0;
+  const allSections = useMemo(() => (data?.leagues ?? []).map((league) => ({ title: league.title, data: league.teams })), [data]);
+  const sections = useMemo(() => (searching ? filterTeams(data?.leagues ?? [], query).map((g) => ({ title: g.title, data: g.teams })) : allSections), [data, query, searching, allSections]);
   return (
     <SectionList
       ref={list}
       sections={sections}
       keyExtractor={(team) => team.slug}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       stickySectionHeadersEnabled={false}
       contentContainerStyle={s.content}
       refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={load} />}
       ListHeaderComponent={
         <View style={{ gap: space.lg }}>
           <Hero section="teams" />
-          {sections.length ? (
+          {data ? (
+            <View style={s.search}>
+              <Ionicons name="search" size={18} color={colors.muted} />
+              <TextInput
+                accessibilityLabel="Search teams"
+                autoCapitalize="none"
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+                onChangeText={setQuery}
+                placeholder="Search a team, city or league"
+                placeholderTextColor={colors.muted}
+                returnKeyType="search"
+                style={s.searchInput}
+                value={query}
+              />
+            </View>
+          ) : null}
+          {searching && !sections.length ? <State kind="empty" message={`No team on this list matches "${query.trim()}". Try the Discover tab for every artist, team and event.`} /> : null}
+          {!searching && sections.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
               {sections.map((league, sectionIndex) => (
                 <Pressable key={league.title} accessibilityRole="button" accessibilityLabel={`Jump to ${league.title}`} style={s.chip} onPress={() => list.current?.scrollToLocation({ sectionIndex, itemIndex: 0, viewOffset: 8 })}>
@@ -215,6 +239,8 @@ export default function Browse() {
 }
 
 const s = StyleSheet.create({
+  search: { flexDirection: "row", alignItems: "center", gap: space.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, backgroundColor: colors.surface, paddingHorizontal: space.md, paddingVertical: 10 },
+  searchInput: { flex: 1, fontFamily: "Manrope-SemiBold", fontSize: 16, color: colors.ink, paddingVertical: 2 },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: space.xl, paddingBottom: 80 },
   hero: { backgroundColor: brand.navy, borderRadius: radius.card, padding: space.xl, gap: space.sm },
