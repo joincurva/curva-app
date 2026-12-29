@@ -104,3 +104,15 @@ test("official ticket handoff uses the system (seller app or default browser) wi
   assert.match(read("components/handoff.tsx"), /Other ways to open/);
   for (const f of ["app/presales/[performer].tsx", "app/browse/[section].tsx", "components/source-notice.tsx", "components/ticket-plan.tsx"]) assert.doesNotMatch(read(f), /WebBrowser\.openBrowserAsync/, `${f} should open official sources via openOfficialSource`);
 });
+
+test("team colors: real accents for pro teams, readable, never logos", async () => {
+  const t = await import("../lib/team-colors.ts");
+  assert.ok(Object.keys(t.TEAM_COLORS).length >= 180);
+  assert.equal(t.teamKey("CF Montréal"), "cf-montreal");
+  assert.equal(t.teamKey("St. Louis Blues"), "st-louis-blues");
+  assert.equal(t.teamColorsByName("New York Knicks")?.primary, "#006BB6");
+  const none = Object.keys(t.TEAM_COLORS).filter((slug) => !t.teamAccent(slug));
+  assert.ok(none.length <= 3, `black-and-white teams fall back to Curva colors: ${none}`);
+  assert.equal(t.teamColorsByName("Noah Kahan"), undefined);
+  assert.doesNotMatch(read("app/presales/[performer].tsx"), /<Image[^>]*logo/i);
+});

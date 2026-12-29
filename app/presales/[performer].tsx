@@ -9,6 +9,8 @@ import { NativeTicketPlan } from "../../components/ticket-plan";
 import { SourceNotice } from "../../components/source-notice";
 import { otherPlanSales, ticketPlanFor, withoutPlanDates } from "../../lib/ticket-plan";
 import { getPerformer } from "../../lib/api";
+import { monogram } from "../../lib/identity";
+import { teamColorsByName } from "../../lib/team-colors";
 import { brand, colors, radius, space } from "../../lib/theme";
 import { saleCountdown, dayLabel, showDate, useNow } from "../../lib/time";
 import type { Event, Performer, PerformerDate } from "../../lib/types";
@@ -40,6 +42,7 @@ export default function PerformerHub() {
   const fallbackName = decodeURIComponent(performer).replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   const name = data?.name ?? givenName ?? fallbackName;
   const openOfficial = () => openOfficialSource(officialUrl);
+  const team = kind === "team" ? teamColorsByName(name) : undefined;
   const openDate = (d: PerformerDate) => {
     const event: Event = { id: d.id, name: d.name, category: "", date: d.date, time: d.time, venue: d.venue, city: d.city, region: d.region, officialUrl: d.officialUrl, saleStatus: d.saleStatus, source: "Ticketmaster" };
     router.push({ pathname: "/event/[id]", params: { id: d.id, event: JSON.stringify(event) } });
@@ -47,7 +50,16 @@ export default function PerformerHub() {
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <Stack.Screen options={{ title: "", headerBackTitle: "Back" }} />
-      <View style={s.band}>
+      <View style={[s.band, team && { borderBottomColor: team.accent, borderBottomWidth: 6 }]}>
+        {team ? (
+          <View style={s.teamRow} accessibilityElementsHidden importantForAccessibility="no">
+            <View style={[s.teamBadge, { backgroundColor: team.accent }]}>
+              <Text style={s.teamBadgeText}>{monogram(name)}</Text>
+            </View>
+            <View style={[s.teamStripe, { backgroundColor: team.primary }]} />
+            <View style={[s.teamStripe, { backgroundColor: team.secondary }]} />
+          </View>
+        ) : null}
         <Text style={s.title} accessibilityRole="header">{name}</Text>
         <Text style={s.sub}>
           {plan ? "Official registration, city-by-city timing and venue information" : data ? `${data.dates.length} upcoming date${data.dates.length === 1 ? "" : "s"} on official listings` : "Official dates and sales"}
@@ -125,6 +137,10 @@ function DateRow({ d, onPress }: { d: PerformerDate; onPress: () => void }) {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: space.lg, gap: space.lg, paddingBottom: 60 },
+  teamRow: { flexDirection: "row", alignItems: "center", gap: space.sm, marginBottom: space.xs },
+  teamBadge: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "rgba(255,255,255,0.45)" },
+  teamBadgeText: { fontFamily: "Manrope-ExtraBold", color: "white", fontSize: 17, fontWeight: "800", letterSpacing: 0.5, textShadowColor: "rgba(0,0,0,0.45)", textShadowRadius: 3 },
+  teamStripe: { width: 22, height: 6, borderRadius: 3, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
   band: { backgroundColor: brand.navy, borderRadius: radius.card, padding: space.xl, gap: space.sm, borderBottomWidth: 4, borderBottomColor: brand.gold },
   title: { fontFamily: "Manrope-ExtraBold", color: "white", fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
   sub: { fontFamily: "Manrope-Regular", color: brand.mist, fontSize: 15, lineHeight: 21 },
