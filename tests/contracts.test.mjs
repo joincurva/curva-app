@@ -54,3 +54,16 @@ test("ticket plan signup persists an intent and resumes the correct hub after al
 test("the native presale tab provides the reviewed plan even without provider matches",()=>{const p=read("app/(tabs)/presales.tsx");assert.match(p,/getPerformer\("bon-jovi"\)/);assert.match(p,/Open ticket plan/);assert.match(p,/isBonJoviSale\(sale\)/)});
 
 test("friend sharing is on Home and every share is counted",()=>{const sh=read("lib/share.ts");assert.match(sh,/\/api\/mobile\/share/);assert.match(sh,/Share\.sharedAction/);assert.doesNotMatch(sh,/JSON\.stringify\(\{[^}]*message/);const home=read("app/(tabs)/index.tsx");assert.match(home,/shareWithFriend\("home"/);assert.match(home,/Going with someone\?/);for(const p of["lib/remind.ts","lib/got-tickets.ts","app/sale/[key].tsx","app/show/[id].tsx","app/event/[id].tsx","app/recap.tsx"]){const f=read(p);assert.match(f,/shareWithFriend\(/);assert.doesNotMatch(f,/Share\.share\(/)}});
+
+test("provisional sale windows are labeled everywhere and never shared as confirmed",()=>{
+  const types=read("lib/types.ts"), remind=read("lib/remind.ts"), notice=read("components/source-notice.tsx");
+  assert.match(types,/sourceNotice\?: SaleSourceNotice;\n\};\nexport type MySale/);
+  assert.match(types,/ticketPlan\?: TicketPlan; sourceNotice\?: SaleSourceNotice/);
+  assert.match(remind,/if \(sale\.sourceNotice\) return `\$\{sale\.sourceNotice\.shareText\}/);
+  assert.match(notice,/Not confirmed by the club yet/);
+  assert.match(notice,/openBrowserAsync\(notice\.sourceUrl/);
+  assert.match(read("app/sale/[key].tsx"),/<SourceNotice notice=\{sale\.sourceNotice\} onDark \/>/);
+  assert.match(read("app/presales/[performer].tsx"),/<SourceNotice notice=\{data\.sourceNotice\} \/>/);
+  assert.match(read("app/(tabs)/presales.tsx"),/Provisional — confirm with club and seller/);
+  assert.equal((read("app/(tabs)/index.tsx").match(/sale\.sourceNotice \? `\$\{sale\.label\} · Provisional`/g)??[]).length,2);
+});

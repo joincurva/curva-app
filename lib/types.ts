@@ -43,6 +43,9 @@ export type PresaleDate = {
   region?: string;
   officialUrl: string;
 };
+/** Sent when official sources don't confirm a listed sale window yet (for example the club lists it as TBA). */
+export type SaleSourceNotice = { status: "provisional"; note: string; sourceUrl: string; checkedLabel: string; shareText: string };
+
 export type PresaleWindow = {
   key: string;
   title: string;
@@ -55,6 +58,7 @@ export type PresaleWindow = {
   time: string;
   timeZone: string;
   dates: PresaleDate[];
+  sourceNotice?: SaleSourceNotice;
 };
 export type MySale = {
   key: string;
@@ -67,6 +71,7 @@ export type MySale = {
   timeZone: string;
   dates: number;
   eventId?: string;
+  sourceNotice?: SaleSourceNotice;
 };
 
 export type FanEvent = {
@@ -102,6 +107,6 @@ export type Companion = {
 };
 
 export type PerformerDate = { id: string; name: string; date: string; time?: string; venue: string; city: string; region?: string; officialUrl?: string; saleStatus: string; milesAway?: number };
-export type Performer = { name: string; slug: string; dates: PerformerDate[]; sales: PresaleWindow[]; ticketPlan?: TicketPlan };
+export type Performer = { name: string; slug: string; dates: PerformerDate[]; sales: PresaleWindow[]; ticketPlan?: TicketPlan; sourceNotice?: SaleSourceNotice };
 
 export type PresaleSignup = { id: string; title: string; provider_event_id: string | null; signup_url: string | null; signup_closes_at: string | null; presale_opens_at: string | null; status: "to-do" | "registered" | "got-code"; note: string | null };

@@ -13,8 +13,10 @@ import { clearTicketPlanReturn } from "./ticket-plan-return";
 import { reportStep } from "./install";
 import type { PresaleDate, PresaleWindow } from "./types";
 
-export function saleShareText(sale: Pick<PresaleWindow, "title" | "performer" | "label" | "start" | "timeZone" | "time">, confirmed = false) {
+export function saleShareText(sale: Pick<PresaleWindow, "title" | "performer" | "label" | "start" | "timeZone" | "time" | "sourceNotice">, confirmed = false) {
   const who = sale.performer ?? sale.title;
+  // A provisional window is never shared as a confirmed date and time.
+  if (sale.sourceNotice) return `${sale.sourceNotice.shareText} https://joincurva.com/presales/${performerSlug(who)}?src=share-reminder`;
   return `${who}: ${sale.label}, ${dayLabel(sale.start, sale.timeZone)} at ${sale.time}. ${confirmed ? "I saved a reminder on Curva." : "I found this sale on Curva."} Want to go together? Check the official sale details: https://joincurva.com/presales/${performerSlug(who)}?src=share-reminder`;
 }
 

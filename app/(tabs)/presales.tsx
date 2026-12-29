@@ -29,7 +29,7 @@ function Window({ sale, reminders }: { sale: PresaleWindow; reminders: ReturnTyp
     <View style={s.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${sale.title}, ${sale.label}. Open sale details`}
+        accessibilityLabel={`${sale.title}, ${sale.label}${sale.sourceNotice ? ", provisional" : ""}. Open sale details`}
         onPress={() => openSale(sale)}
         style={({ pressed }) => [s.head, pressed && { opacity: 0.7 }]}
       >
@@ -47,6 +47,7 @@ function Window({ sale, reminders }: { sale: PresaleWindow; reminders: ReturnTyp
           <Text style={[s.badge, sale.kind === "onsale" ? s.onsale : sale.kind === "offer" ? s.offer : s.presale]}>{sale.label}</Text>
           <Text style={s.count}>{countdown(sale.start, now)}</Text>
         </View>
+        {sale.sourceNotice ? <Text style={s.provisional}>Provisional — confirm with club and seller</Text> : null}
       </Pressable>
       {sale.dates.map((date) => {
         const state = saved[date.id];
@@ -237,6 +238,7 @@ const s = StyleSheet.create({
   head: { gap: space.sm },
   titleRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   metaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  provisional: { fontFamily: "Manrope-Bold", fontSize: 13, fontWeight: "700", color: colors.warning },
   count: { fontFamily: "Manrope-Bold", fontSize: 13, fontWeight: "700", color: colors.muted, fontVariant: ["tabular-nums"] },
   when: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   day: { fontFamily: "Manrope-ExtraBold", fontSize: 14, fontWeight: "800", color: colors.cobalt },

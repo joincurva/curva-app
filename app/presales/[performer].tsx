@@ -6,6 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { State } from "../../components/ui";
 import { FollowButton } from "../../components/follow-button";
 import { NativeTicketPlan } from "../../components/ticket-plan";
+import { SourceNotice } from "../../components/source-notice";
 import { otherPlanSales, ticketPlanFor, withoutPlanDates } from "../../lib/ticket-plan";
 import { getPerformer } from "../../lib/api";
 import { brand, colors, radius, space } from "../../lib/theme";
@@ -62,6 +63,8 @@ export default function PerformerHub() {
 
       {error ? <State kind="empty" message={`No dates on official listings Curva can read right now. Follow ${name} and Curva tells you the moment new dates or sales are announced${officialUrl ? ", or tap Official tickets for the full schedule" : ""}.`} /> : !data ? <State kind="loading" message="Loading official dates…" /> : null}
 
+      {data?.sourceNotice && !plan ? <SourceNotice notice={data.sourceNotice} /> : null}
+
       {plan ? <NativeTicketPlan plan={plan} /> : null}
 
       {sales.length ? (
@@ -75,7 +78,7 @@ export default function PerformerHub() {
               style={s.row}
             >
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={s.rowTitle}>{sale.label}</Text>
+                <Text style={s.rowTitle}>{sale.label}{sale.sourceNotice ? " · Provisional" : ""}</Text>
                 <Text style={s.rowMeta}>{dayLabel(sale.start, sale.timeZone)} · {sale.time} · {countdown(sale.start, now)}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />

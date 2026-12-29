@@ -189,7 +189,7 @@ export default function Home() {
             {mine.length ? (
               <View style={s.card}>
                 {mine.map((sale) => (
-                  <SaleRow key={sale.key} title={sale.title} label={sale.label} when={`${day(sale.start, sale.timeZone)} · ${sale.time}`} onPress={() => router.push({ pathname: "/sale/[key]", params: { key: sale.key, title: sale.title } })} />
+                  <SaleRow key={sale.key} title={sale.title} label={sale.sourceNotice ? `${sale.label} · Provisional` : sale.label} when={`${day(sale.start, sale.timeZone)} · ${sale.time}`} onPress={() => router.push({ pathname: "/sale/[key]", params: { key: sale.key, title: sale.title } })} />
                 ))}
                 {/* Tickets are bought in groups: one tap to get a friend the same reminder for the next sale. */}
                 <Pressable
@@ -221,7 +221,7 @@ export default function Home() {
           {soon.length ? (
             <View style={s.card}>
               {soon.map((sale) => (
-                <SaleRow key={sale.key} title={sale.title} label={sale.label} when={`${day(sale.start, sale.timeZone)} · ${sale.time}`} onPress={() => router.push({ pathname: "/sale/[key]", params: { key: sale.key, title: sale.title, sale: JSON.stringify(sale) } })} />
+                <SaleRow key={sale.key} title={sale.title} label={sale.sourceNotice ? `${sale.label} · Provisional` : sale.label} when={`${day(sale.start, sale.timeZone)} · ${sale.time}`} onPress={() => router.push({ pathname: "/sale/[key]", params: { key: sale.key, title: sale.title, sale: JSON.stringify(sale) } })} />
               ))}
               <Pressable accessibilityRole="link" onPress={toPresales} style={s.more}>
                 <Text style={s.moreText}>See every presale</Text>

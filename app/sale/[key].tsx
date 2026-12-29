@@ -6,6 +6,7 @@ import { TicketHandoff } from "../../components/handoff";
 import { FollowButton } from "../../components/follow-button";
 import { SignupTracker } from "../../components/signup-tracker";
 import { SoldOutHelp } from "../../components/sold-out";
+import { SourceNotice } from "../../components/source-notice";
 import { State } from "../../components/ui";
 import { getPresales, performerSlug } from "../../lib/api";
 import { openOfficialTickets } from "../../lib/official";
@@ -102,12 +103,13 @@ export default function SaleScreen() {
           {sale.title}
         </Text>
         <Text style={s.when}>
-          {dayLabel(sale.start, sale.timeZone)} · {sale.time}
+          {sale.sourceNotice ? "Seller-listed: " : ""}{dayLabel(sale.start, sale.timeZone)} · {sale.time}
         </Text>
         <View style={s.clock} accessibilityLiveRegion="polite">
           <Ionicons name={open ? "flash" : "time-outline"} size={18} color={brand.gold} />
           <Text style={s.clockText}>{countdown(sale.start, now)}</Text>
         </View>
+        {sale.sourceNotice ? <SourceNotice notice={sale.sourceNotice} onDark /> : null}
         <View style={{ marginTop: space.sm }}>
           <FollowButton name={sale.performer ?? sale.title} onDark />
           <Pressable accessibilityRole="link" onPress={() => router.push(`/presales/${performerSlug(sale.performer ?? sale.title)}`)} style={{ marginTop: space.sm }}>
