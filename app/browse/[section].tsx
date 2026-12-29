@@ -7,6 +7,7 @@ import { FollowButton } from "../../components/follow-button";
 import { State } from "../../components/ui";
 import { getBrowse, performerSlug, type BrowseBroadway, type BrowseChampionships, type BrowseTeams } from "../../lib/api";
 import { monogram, stageColor } from "../../lib/identity";
+import { teamColorsByName } from "../../lib/team-colors";
 import { filterTeams } from "../../lib/team-search";
 import { brand, colors, radius, space } from "../../lib/theme";
 
@@ -23,7 +24,7 @@ const saleLabel = (iso: string, timeZone: string) => new Date(iso).toLocaleStrin
 
 function Badge({ name }: { name: string }) {
   return (
-    <View style={[s.badge, { backgroundColor: stageColor(name.toLowerCase()) }]} accessibilityElementsHidden importantForAccessibility="no">
+    <View style={[s.badge, { backgroundColor: teamColorsByName(name)?.accent ?? stageColor(name.toLowerCase()) }]} accessibilityElementsHidden importantForAccessibility="no">
       <Text style={s.badgeText}>{monogram(name)}</Text>
     </View>
   );
