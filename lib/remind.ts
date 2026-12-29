@@ -105,7 +105,7 @@ export function useReminders() {
       const channel = push?.status === "on"
         ? "This iPhone is registered for push alerts."
         : "Push alerts aren't enabled on this iPhone. Check Curva notifications in Settings.";
-      Alert.alert("Reminder saved", `${channel} Email reminders require a verified address and a supported upcoming sale window; delivery isn't confirmed yet.`, [
+      Alert.alert("Reminder saved", `${sale.sourceNotice ? "This sale time is seller-listed and not confirmed by the club yet, so reminders will say so. " : ""}${channel} Email reminders require a verified address and a supported upcoming sale window; delivery isn't confirmed yet.`, [
         { text: "Done", style: "cancel" },
         { text: "Send to a friend", onPress: () => void shareWithFriend("reminder", saleShareText(sale, true)) },
       ]);

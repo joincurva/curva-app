@@ -67,3 +67,18 @@ test("provisional sale windows are labeled everywhere and never shared as confir
   assert.match(read("app/(tabs)/presales.tsx"),/Provisional — confirm with club and seller/);
   assert.equal((read("app/(tabs)/index.tsx").match(/sale\.sourceNotice \? `\$\{sale\.label\} · Provisional`/g)??[]).length,2);
 });
+
+test("provisional sales never show a firm countdown", async () => {
+  const time = await import("../lib/time.ts").catch(() => null);
+  const src = (await import("node:fs")).readFileSync(new URL("../lib/time.ts", import.meta.url), "utf8");
+  assert.match(src, /export function saleCountdown/);
+  for (const f of ["app/sale/[key].tsx", "app/(tabs)/presales.tsx", "app/presales/[performer].tsx"]) {
+    const s = (await import("node:fs")).readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+    assert.doesNotMatch(s, /countdown\(sale\.start/, `${f} must use saleCountdown for sale windows`);
+  }
+  if (time?.saleCountdown) {
+    const now = Date.parse("2027-01-01T00:00:00Z");
+    assert.match(time.saleCountdown({ start: "2027-01-08T15:00:00Z", sourceNotice: { status: "provisional" } }, now), /^Seller-listed · opens in/);
+    assert.match(time.saleCountdown({ start: "2027-01-08T15:00:00Z" }, now), /^Opens in/);
+  }
+});

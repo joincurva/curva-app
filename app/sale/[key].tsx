@@ -16,7 +16,7 @@ import { saleShareText, useReminders } from "../../lib/remind";
 import { exactSale } from "../../lib/reminder-return-rules";
 import { shareWithFriend } from "../../lib/share";
 import { brand, colors, radius, space } from "../../lib/theme";
-import { countdown, dayLabel, showDate, useNow } from "../../lib/time";
+import { saleCountdown, dayLabel, showDate, useNow } from "../../lib/time";
 import type { PresaleDate, PresaleWindow } from "../../lib/types";
 
 const BEFORE = [
@@ -107,7 +107,7 @@ export default function SaleScreen() {
         </Text>
         <View style={s.clock} accessibilityLiveRegion="polite">
           <Ionicons name={open ? "flash" : "time-outline"} size={18} color={brand.gold} />
-          <Text style={s.clockText}>{countdown(sale.start, now)}</Text>
+          <Text style={s.clockText}>{saleCountdown(sale, now)}</Text>
         </View>
         {sale.sourceNotice ? <SourceNotice notice={sale.sourceNotice} onDark /> : null}
         <View style={{ marginTop: space.sm }}>
