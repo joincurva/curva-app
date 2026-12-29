@@ -158,11 +158,11 @@ export default function SaleScreen() {
                 </Pressable>
               </View> : null}
               {open ? (
-                <TicketHandoff label="Check official tickets" onPress={() => void buyThenAsk({ id: date.id, name: date.name, date: date.date, venue: date.venue, city: date.city, officialUrl: date.officialUrl }, session?.token)} />
+                <TicketHandoff label="Check official tickets" onPress={() => void buyThenAsk({ id: date.id, name: date.name, date: date.date, venue: date.venue, city: date.city, officialUrl: date.officialUrl }, session?.token)} officialUrl={date.officialUrl} />
               ) : (
                 <Pressable
                   accessibilityRole="link"
-                  accessibilityHint="Opens the official page inside Curva"
+                  accessibilityHint="Opens the official page in the Ticketmaster app or your browser"
                   onPress={() => void openOfficialTickets(date.officialUrl)}
                   style={s.preview}
                 >

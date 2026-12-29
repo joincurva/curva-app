@@ -1,15 +1,16 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { otherWaysToOpen } from "../lib/official";
 import { brand, colors, radius, space } from "../lib/theme";
 
-/** The one place a fan leaves Curva to pay: framed so they know what happens and that Done brings them back. */
-export function TicketHandoff({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+/** The one place a fan leaves Curva to pay: framed so they know what happens and how to get back. */
+export function TicketHandoff({ label, onPress, disabled, officialUrl }: { label: string; onPress: () => void; disabled?: boolean; officialUrl?: string }) {
   return (
     <View style={s.box}>
       <Pressable
         accessibilityRole="button"
-        accessibilityHint="Opens the official Ticketmaster page inside Curva. Tap Done to come back."
+        accessibilityHint="Opens the official Ticketmaster page in the Ticketmaster app or your browser."
         disabled={disabled}
         onPress={onPress}
         style={({ pressed }) => [s.button, pressed && { opacity: 0.8 }, disabled && { opacity: 0.45 }]}
@@ -20,15 +21,21 @@ export function TicketHandoff({ label, onPress, disabled }: { label: string; onP
       <View style={s.noteRow}>
         <Ionicons name="shield-checkmark-outline" size={16} color={colors.muted} />
         <Text style={s.note}>
-          Opens Ticketmaster&apos;s official page right here in Curva. You check out with them at face value, then tap
-          Done to come back.
+          Opens the official event in the Ticketmaster app if you have it, or your browser. You check out with them at face
+          value, then come back to Curva.
         </Text>
       </View>
+      {officialUrl ? (
+        <Pressable accessibilityRole="button" accessibilityHint="Open inside Curva, or copy or share the official link" hitSlop={8} onPress={() => otherWaysToOpen(officialUrl)}>
+          <Text style={s.other}>Other ways to open</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  other: { fontFamily: "Manrope-SemiBold", fontSize: 15, fontWeight: "600", color: colors.cobalt, textDecorationLine: "underline", paddingVertical: 4 },
   box: { gap: space.sm },
   button: {
     minHeight: 52,
