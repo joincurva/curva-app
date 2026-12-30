@@ -122,3 +122,10 @@ test("signed-out fans can sign in right from Home", () => {
   assert.match(home, /accessibilityLabel="Sign in or create a free account"/);
   assert.match(home, /ready && !session \? \(/);
 });
+
+test("signed-out fans never hit a dead end", () => {
+  const auth = read("app/auth.tsx");
+  assert.match(auth, /if \(router\.canGoBack\(\)\) router\.back\(\);/, "sign-in returns to the screen the fan came from");
+  assert.match(read("app/recap.tsx"), /Sign in to see your year/, "recap has a signed-out state, not an endless spinner");
+  assert.doesNotMatch(read("app/show/[id].tsx"), /onPress=\{\(\) => session && /, "no silent no-op buttons when signed out");
+});

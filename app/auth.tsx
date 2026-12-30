@@ -48,7 +48,13 @@ export default function Auth() {
       router.replace({ pathname: "/presales/[performer]", params: { performer: "bon-jovi" } });
       return;
     }
-    router.replace(created && !(await hasPendingFollows()) ? "/welcome" : "/");
+    if (created && !(await hasPendingFollows())) {
+      router.replace("/welcome");
+      return;
+    }
+    // Back to the screen the fan signed in from (Home, a team, Ask, Alerts…), not always Home.
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
   };
 
   // Sign in with Apple: one tap with Face ID, no email to wait for. Works for new and returning fans.

@@ -40,7 +40,14 @@ export default function Recap() {
           </Pressable>
         ) : null}
       </View>
-      {!recap ? <State kind="loading" message="Putting your year together…" /> : null}
+      {!session ? (
+        <View style={{ gap: 12 }}>
+          <State kind="empty" message="Sign in to see your year: the shows you went to, the venues and the cities." />
+          <Pressable accessibilityRole="button" onPress={() => router.push("/auth")} style={s.share}>
+            <Text style={s.shareText}>Sign in</Text>
+          </Pressable>
+        </View>
+      ) : !recap ? <State kind="loading" message="Putting your year together…" /> : null}
       {recap && !recap.count ? (
         <State kind="empty" message="Shows you mark as going land here after the night, with your memories. Tap 'Yes, I'm going' after you get tickets." />
       ) : null}
