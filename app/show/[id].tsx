@@ -132,7 +132,7 @@ export default function ShowScreen() {
       <View style={s.actions}>
         <Action icon="navigate" label="Directions" onPress={() => void Linking.openURL(info?.directions.apple ?? `https://maps.apple.com/?daddr=${encodeURIComponent([show.venue_name, show.city].filter(Boolean).join(", "))}`)} />
         <Action icon="train" label="Transit" onPress={() => void Linking.openURL(info?.directions.appleTransit ?? `https://maps.apple.com/?daddr=${encodeURIComponent([show.venue_name, show.city].filter(Boolean).join(", "))}&dirflg=r`)} />
-        <Action icon="calendar" label="Calendar" onPress={() => session && void subscribeCalendar(session.token)} />
+        <Action icon="calendar" label="Calendar" onPress={() => (session ? void subscribeCalendar(session.token) : Alert.alert("Sign in to add your shows to Calendar", "Curva keeps your calendar up to date with every show you're going to.", [{ text: "Not now", style: "cancel" }, { text: "Sign in", onPress: () => router.push("/auth") }]))} />
         <Action icon="ticket" label="Event page" onPress={() => void openOfficialTickets(info?.officialUrl ?? show.official_url ?? undefined)} />
       </View>
 
