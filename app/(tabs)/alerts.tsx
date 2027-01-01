@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert as NativeAlert, FlatList, StyleSheet, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import {
   Body,
   Button,
@@ -17,14 +17,8 @@ import type { Alert } from "../../lib/types";
 import { space } from "../../lib/theme";
 export default function Alerts() {
   const { session } = useSession();
-  const params = useLocalSearchParams<{
-    eventId?: string;
-    eventName?: string;
-    venue?: string;
-    city?: string;
-  }>();
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [query, setQuery] = useState(params.eventName ?? "");
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
@@ -62,10 +56,7 @@ export default function Alerts() {
           body: JSON.stringify({
             email: session.user.email,
             query: query.trim(),
-            eventId: params.eventId,
-            eventName: params.eventName,
-            venue: params.venue,
-            city: params.city,
+            // A typed search, never a leftover event ID: exact-date alerts are created from the event itself (app/alert/new).
             countryCode: "US",
             quantity: 2,
             notificationPreference: "email",

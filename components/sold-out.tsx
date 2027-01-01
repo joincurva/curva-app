@@ -6,13 +6,13 @@ import * as WebBrowser from "expo-web-browser";
 import { brand, colors, radius, space } from "../lib/theme";
 
 /** One clear path for a fan who got shut out: official options only, never a reseller markup. */
-export function SoldOutHelp({ eventId, eventName, venue, city }: { eventId?: string; eventName: string; venue?: string; city?: string }) {
+export function SoldOutHelp({ dates }: { dates: { id: string; name: string; date: string; time?: string; venue?: string; city?: string }[] }) {
   const steps = [
     {
       icon: "notifications-outline",
       title: "Set a Ticket Alert",
       text: "Curva watches the official listing and tells you when tickets are released or returned.",
-      onPress: () => router.push({ pathname: "/(tabs)/alerts", params: { eventId: eventId ?? "", eventName, venue: venue ?? "", city: city ?? "" } }),
+      onPress: () => router.push({ pathname: "/alert/new", params: { dates: JSON.stringify(dates.filter((d) => d.id)), ...(dates.length === 1 ? { selected: dates[0]!.id } : {}) } }),
     },
     {
       icon: "swap-horizontal-outline",

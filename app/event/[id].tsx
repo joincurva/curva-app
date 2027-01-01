@@ -46,8 +46,8 @@ export default function EventDetail() {
   const share = () => void shareWithFriend("event", `${event.name} · ${when} · ${event.venue}, ${event.city}. Found it on Curva: https://joincurva.com`);
   const alert = () =>
     router.push({
-      pathname: "/(tabs)/alerts",
-      params: { eventId: event.id, eventName: event.name, venue: event.venue, city: event.city },
+      pathname: "/alert/new",
+      params: { dates: JSON.stringify([{ id: event.id, name: event.name, date: event.date, time: event.time, venue: event.venue, city: event.city }]), selected: event.id },
     });
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
@@ -112,7 +112,7 @@ export default function EventDetail() {
         </Pressable>
       </View>
 
-      <SoldOutHelp eventId={event.id} eventName={event.name} venue={event.venue} city={event.city} />
+      <SoldOutHelp dates={[{ id: event.id, name: event.name, date: event.date, time: event.time, venue: event.venue, city: event.city }]} />
 
       <Text style={s.foot}>
         Event details from Ticketmaster&apos;s official listing. Curva doesn&apos;t sell tickets and isn&apos;t affiliated with
