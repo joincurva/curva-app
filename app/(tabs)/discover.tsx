@@ -29,8 +29,12 @@ export default function Discover() {
     const timer = setTimeout(() => void searchPerformers(term).then((r) => live && setMatches(r.matches.slice(0, 5))).catch(() => undefined), 200);
     return () => { live = false; clearTimeout(timer); };
   }, [q, typing]);
+  // Only the newest search may update the screen: a slow older response never overwrites newer results.
+  const latest = useRef(0);
   const search = useCallback(
     async (next = 0, where?: string) => {
+      const id = next ? latest.current : ++latest.current;
+      const current = () => id === latest.current;
       setLoading(true);
       setError("");
       try {
@@ -44,9 +48,10 @@ export default function Discover() {
         if (!next) {
           setArtist(undefined);
           const slug = performerSlug(q.trim());
-          if (slug.length >= 2) void getPerformer(slug).then((a) => setArtist({ name: a.name, slug: a.slug, count: a.dates.length })).catch(() => undefined);
+          if (slug.length >= 2) void getPerformer(slug).then((a) => current() && setArtist({ name: a.name, slug: a.slug, count: a.dates.length })).catch(() => undefined);
         }
         const r = await getEvents(p);
+        if (!current()) return;
         setEvents((v) => (next ? [...v, ...r.events] : r.events));
         setPage(next);
         setMore(
@@ -55,9 +60,9 @@ export default function Discover() {
             : next + 1 < r.meta.totalPages,
         );
       } catch (x) {
-        setError(x instanceof Error ? x.message : "Search failed.");
+        if (current()) setError(x instanceof Error ? x.message : "Search failed. Check your connection and try again.");
       } finally {
-        setLoading(false);
+        if (current()) setLoading(false);
       }
     },
     [q, location],
