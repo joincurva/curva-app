@@ -7,7 +7,7 @@ import { SoldOutHelp } from "../../components/sold-out";
 import { VenueEssentials } from "../../components/venue-essentials";
 import { FollowButton } from "../../components/follow-button";
 import { performerSlug } from "../../lib/api";
-import { Body, Title } from "../../components/ui";
+import { Body, Button, Title } from "../../components/ui";
 import { officialTicketUrl } from "../../lib/official";
 import { buyThenAsk } from "../../lib/got-tickets";
 import { useSession } from "../../lib/session";
@@ -30,7 +30,9 @@ export default function EventDetail() {
     return (
       <View style={s.page}>
         <Title>Event unavailable</Title>
-        <Body muted>Go back to Discover and open this event again.</Body>
+        <Body muted>This event couldn't be opened. Go back and open it again, or search for it in Discover.</Body>
+        <Button label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/discover"))} />
+        <Button label="Search in Discover" variant="secondary" onPress={() => router.replace("/(tabs)/discover")} />
       </View>
     );
   const when = new Date(`${event.date}T${event.time ?? "12:00:00"}`).toLocaleString("en-US", {

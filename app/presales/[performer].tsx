@@ -20,6 +20,7 @@ export default function PerformerHub() {
   const { performer = "", name: givenName, kind = "artist", officialUrl } = useLocalSearchParams<{ performer: string; name?: string; kind?: "artist" | "team" | "show"; officialUrl?: string }>();
   const [data, setData] = useState<Performer>();
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const now = useNow();
   useEffect(() => {
     let live = true;
@@ -27,11 +28,11 @@ export default function PerformerHub() {
     setError("");
     getPerformer(performer)
       .then((r) => live && setData(r))
-      .catch(() => live && setError("none"));
+      .catch(() => live && setError("failed"));
     return () => {
       live = false;
     };
-  }, [performer]);
+  }, [performer, attempt]);
   const plan = useMemo(() => ticketPlanFor(data?.ticketPlan, performer), [data, performer]);
   const dates = useMemo(() => withoutPlanDates(data?.dates ?? [], plan), [data, plan]);
   const sales = useMemo(() => otherPlanSales(data?.sales ?? [], plan), [data, plan]);
@@ -73,7 +74,7 @@ export default function PerformerHub() {
         ) : null}
       </View>
 
-      {error ? <State kind="empty" message={`No dates on official listings Curva can read right now. Follow ${name} and Curva tells you the moment new dates or sales are announced${officialUrl ? ", or tap Official tickets for the full schedule" : ""}.`} /> : !data ? <State kind="loading" message="Loading official dates…" /> : null}
+      {error ? <State kind="error" message={`Curva couldn't load ${name}'s dates just now. Check your connection and try again${officialUrl ? ", or tap Official tickets for the full schedule" : ""}.`} onRetry={() => setAttempt((n) => n + 1)} /> : !data ? <State kind="loading" message="Loading official dates…" /> : null}
 
       {data?.sourceNotice && !plan ? <SourceNotice notice={data.sourceNotice} /> : null}
 

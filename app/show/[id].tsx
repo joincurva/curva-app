@@ -52,7 +52,10 @@ export default function ShowScreen() {
   if (!show)
     return (
       <View style={s.page}>
-        <Text style={s.muted}>Open this show again from My Shows.</Text>
+        <Text style={s.muted}>This show isn't in your shows on this device right now. Open it again from Home, or sign in to see shows saved on your account.</Text>
+        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} style={{ paddingVertical: space.md }}>
+          <Text style={{ fontFamily: "Manrope-SemiBold", fontSize: 16, color: colors.cobalt }}>Go back</Text>
+        </Pressable>
       </View>
     );
   const days = daysUntil(show.event_date);
