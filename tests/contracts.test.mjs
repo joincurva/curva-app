@@ -147,3 +147,12 @@ test("Ticket Alert creation: own screen with Back/Cancel, exact date, no stale p
   assert.equal(parseAlertDates("not json").length, 0);
   assert.match(alertDateLabel({ date: "2027-06-18" }), /Jun 18, 2027/);
 });
+
+test("event screen shows getting there and venue essentials without marking going", () => {
+  const e = read("app/event/[id].tsx");
+  assert.match(e, /<VenueEssentials eventId=\{event\.id\}/);
+  const v = read("components/venue-essentials.tsx");
+  assert.match(v, /getCompanion\(eventId\)/);
+  assert.match(v, /filter\(\(\[, , text\]\) => Boolean\(text\)\)/, "sections without a source are left out");
+  assert.match(v, /doesn&apos;t include the venue&apos;s bag, parking or accessibility policies/, "says so when the listing has nothing");
+});
