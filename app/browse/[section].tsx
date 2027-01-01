@@ -5,14 +5,15 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { FollowButton } from "../../components/follow-button";
 import { State } from "../../components/ui";
-import { getBrowse, performerSlug, type BrowseBroadway, type BrowseChampionships, type BrowseTeams } from "../../lib/api";
+import { getBrowse, searchArtists, type BrowseArtists, performerSlug, type BrowseBroadway, type BrowseChampionships, type BrowseTeams } from "../../lib/api";
 import { monogram, stageColor } from "../../lib/identity";
 import { teamColorsByName } from "../../lib/team-colors";
 import { filterTeams } from "../../lib/team-search";
 import { brand, colors, radius, space } from "../../lib/theme";
 
-type Section = "teams" | "broadway" | "championships";
+type Section = "artists" | "teams" | "broadway" | "championships";
 const COPY: Record<Section, { title: string; intro: string }> = {
+  artists: { title: "Follow your artists", intro: "Search any artist touring the US. Follow once and Curva reminds you before every official presale, on-sale and sign-up deadline, then sends you to the official seller at face value." },
   teams: { title: "Follow your team", intro: "One tap and Curva reminds you before every official presale and on-sale for your team's games, then sends you to the official seller at face value." },
   broadway: { title: "Every show on Broadway", intro: "Follow a show and Curva reminds you before every official presale and on-sale it can see. Tickets always go to the show's official seller." },
   championships: { title: "Playoffs and championships", intro: "The big games fans plan around. Official dates appear here as soon as they're listed, with a link straight to the official sale." },
@@ -60,6 +61,63 @@ function useData<T>(section: Section) {
   }, [section]);
   useEffect(() => void load(), [load]);
   return { data, error, loading, load };
+}
+
+function Artists() {
+  const { data, error, loading, load } = useData<BrowseArtists>("artists");
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<BrowseArtists["artists"]>();
+  const [searchError, setSearchError] = useState(false);
+  const latest = useRef(0);
+  const term = query.trim();
+  useEffect(() => {
+    if (term.length < 2) { latest.current += 1; setFound(undefined); setSearchError(false); return; }
+    const id = ++latest.current;
+    const timer = setTimeout(() => {
+      searchArtists(term)
+        .then((r) => { if (id === latest.current) { setFound(r.artists); setSearchError(false); } })
+        .catch(() => { if (id === latest.current) setSearchError(true); });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [term]);
+  const list = found ?? data?.artists ?? [];
+  return (
+    <FlatList
+      data={list}
+      keyExtractor={(a) => a.slug}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={s.content}
+      refreshControl={<RefreshControl refreshing={loading && Boolean(data)} onRefresh={load} />}
+      ListHeaderComponent={
+        <View style={{ gap: space.lg, marginBottom: space.lg }}>
+          <Hero section="artists" />
+          <View style={s.search}>
+            <Ionicons name="search" size={18} color={colors.muted} />
+            <TextInput accessibilityLabel="Search artists" autoCapitalize="none" autoCorrect={false} clearButtonMode="while-editing" onChangeText={setQuery} placeholder="Search an artist" placeholderTextColor={colors.muted} returnKeyType="search" style={s.searchInput} value={query} />
+          </View>
+          {searchError ? <State kind="error" message="Search didn't load. Check your connection and try again." onRetry={() => setQuery((q) => `${q.trim()} `)} /> : null}
+          {found && !found.length ? <State kind="empty" message={`No artist with upcoming official dates matches "${term}". Try the Discover search for every event.`} /> : null}
+          {!found && (error ? <State kind="error" message={error} onRetry={load} /> : loading && !data ? <State kind="loading" message="Loading artists…" /> : null)}
+          {list.length ? <Text accessibilityRole="header" style={s.sectionTitle}>{found ? `Artists matching "${term}"` : "Touring now"}</Text> : null}
+        </View>
+      }
+      renderItem={({ item }) => (
+        <View style={s.row}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${item.name}: dates and sales`} style={s.rowMain} onPress={() => router.push({ pathname: "/presales/[performer]", params: { performer: item.slug, name: item.name, kind: "artist" } })}>
+            <Badge name={item.name} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.rowTitle} numberOfLines={2}>{item.name}</Text>
+              <Text style={s.rowMeta} numberOfLines={1}>{item.dates ? `${item.dates} upcoming ${item.dates === 1 ? "date" : "dates"}` : "Dates and sales"}{item.nextDate ? ` · next ${dateLabel(item.nextDate)}${item.nextCity ? `, ${item.nextCity}` : ""}` : ""}</Text>
+            </View>
+          </Pressable>
+          <FollowButton compact kind="artist" name={item.name} />
+        </View>
+      )}
+      ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
+      ListFooterComponent={data ? <Footnote>The starting list counts upcoming US concert dates on official listings Curva checked this week. It isn't a popularity ranking. Curva isn't affiliated with any artist.</Footnote> : null}
+    />
+  );
 }
 
 function Teams() {
@@ -230,11 +288,11 @@ function Championships() {
 
 export default function Browse() {
   const { section } = useLocalSearchParams<{ section: string }>();
-  const which: Section = section === "broadway" || section === "championships" ? section : "teams";
+  const which: Section = section === "artists" || section === "broadway" || section === "championships" ? section : "teams";
   return (
     <View style={s.screen}>
-      <Stack.Screen options={{ title: which === "teams" ? "Teams" : which === "broadway" ? "Broadway" : "Championships" }} />
-      {which === "teams" ? <Teams /> : which === "broadway" ? <Broadway /> : <Championships />}
+      <Stack.Screen options={{ title: which === "artists" ? "Artists" : which === "teams" ? "Teams" : which === "broadway" ? "Broadway" : "Championships" }} />
+      {which === "artists" ? <Artists /> : which === "teams" ? <Teams /> : which === "broadway" ? <Broadway /> : <Championships />}
     </View>
   );
 }
@@ -254,6 +312,7 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, padding: space.md },
   rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md },
   rowTitle: { fontFamily: "Manrope-Bold", color: colors.ink, fontSize: 16, fontWeight: "700" },
+  rowMeta: { fontFamily: "Manrope-Medium", color: colors.muted, fontSize: 14, marginTop: 2 },
   badge: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   badgeText: { fontFamily: "Manrope-ExtraBold", color: "white", fontWeight: "800", fontSize: 13 },
   link: { fontFamily: "Manrope-Bold", color: colors.cobalt, fontWeight: "700", fontSize: 14, marginTop: 2 },
