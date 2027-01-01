@@ -140,7 +140,7 @@ test("Ticket Alert creation: own screen with Back/Cancel, exact date, no stale p
   assert.match(screen, /Curva never guesses/);
   assert.match(screen, /Sign in to create this alert/);
   for (const f of ["app/event/[id].tsx", "components/sold-out.tsx"]) assert.doesNotMatch(read(f), /tabs\)\/alerts/, `${f} opens the alert screen, not the Alerts tab`);
-  assert.doesNotMatch(read("app/sale/[key].tsx"), /sale\.dates\[0\]\?\.id/, "multi-date sales don't default to the first date");
+  assert.match(read("app/sale/[key].tsx"), /<SoldOutHelp dates=\{sale\.dates\.map\(/, "multi-date sales pass every date so the fan chooses");
   assert.doesNotMatch(read("app/(tabs)/alerts.tsx"), /useLocalSearchParams|params\.eventId/, "Alerts tab never reuses an old event");
   const { parseAlertDates, alertDateLabel } = await import("../lib/alert-dates.ts");
   assert.equal(parseAlertDates('[{"id":"a","name":"X","date":"2027-06-18"},{"id":""},{}]').length, 1);
