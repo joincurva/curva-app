@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as SecureStore from "expo-secure-store";
 import { getFollowSuggestions, getPresales } from "../lib/api";
@@ -13,6 +14,7 @@ import { useSession } from "../lib/session";
 import { brand, colors, radius, space } from "../lib/theme";
 
 import { ONBOARDED_KEY } from "../lib/onboarding";
+import { continueLabel } from "../lib/welcome-copy";
 const markOnboarded = () => SecureStore.setItemAsync(ONBOARDED_KEY, "1").catch(() => undefined);
 
 /**
@@ -21,6 +23,7 @@ const markOnboarded = () => SecureStore.setItemAsync(ONBOARDED_KEY, "1").catch((
  */
 export default function Welcome() {
   const { session } = useSession();
+  const insets = useSafeAreaInsets();
   const { follows, isFollowing, follow, unfollow } = useFollows();
   const [ideas, setIdeas] = useState<string[]>([]);
   const [query, setQuery] = useState("");
@@ -134,7 +137,8 @@ export default function Welcome() {
     .slice(0, 5);
   const names = [...follows.map((f) => f.name), ...ideas.filter((i) => !isFollowing(i))];
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    <View style={s.page}>
+    <ScrollView style={s.page} contentContainerStyle={[s.content, follows.length ? { paddingBottom: 140 + insets.bottom } : null]} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerShown: false }} />
       <Pressable accessibilityRole="button" onPress={() => void later()} style={s.skip} hitSlop={12}>
         <Text style={s.skipText}>Skip</Text>
@@ -210,18 +214,27 @@ export default function Welcome() {
           );
         })}
       </View>
-      {follows.length ? (
-        <Pressable accessibilityRole="button" onPress={() => void done()} style={s.done}>
-          <Text style={s.doneText}>{session ? `Done · following ${follows.length}` : `Continue · ${follows.length} picked`}</Text>
-        </Pressable>
-      ) : (
+      {follows.length ? null : (
         <Text style={s.note}>Pick at least one artist, team or show above, and Curva starts watching their sales for you.</Text>
       )}
     </ScrollView>
+      {follows.length ? (
+        // Pinned once a fan picks someone: the next step used to sit below every suggestion, off screen,
+        // and 6 of 7 fans who picked (Dec 17-31) never reached it.
+        <View style={[s.bar, { paddingBottom: space.md + insets.bottom }]}>
+          <Text style={s.barHint} numberOfLines={1}>{continueLabel(follows.length, Boolean(session)).hint}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void done()} style={[s.done, { marginTop: 0 }]}>
+            <Text style={s.doneText}>{continueLabel(follows.length, Boolean(session)).button}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const s = StyleSheet.create({
+  bar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, gap: space.sm, backgroundColor: colors.canvas, borderTopWidth: 1, borderTopColor: colors.border },
+  barHint: { fontFamily: "Manrope-SemiBold", color: colors.muted, fontSize: 14, textAlign: "center" },
   skip: { position: "absolute", top: 20, right: space.lg, zIndex: 2, padding: 4 },
   skipText: { fontFamily: "Manrope-Bold", fontWeight: "700", fontSize: 15, color: colors.muted },
   music: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: brand.gold, borderRadius: 999, minHeight: 52, paddingHorizontal: 20 },
