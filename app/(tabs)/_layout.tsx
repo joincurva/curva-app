@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import type { ColorValue } from "react-native";
 import { brand } from "../../lib/theme";
+import { TABS } from "../../lib/tabs";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -30,12 +31,9 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontFamily: "Manrope-Bold", fontSize: 11, fontWeight: "700" },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("home") }} />
-      <Tabs.Screen name="presales" options={{ title: "Presales", tabBarIcon: icon("calendar") }} />
-      <Tabs.Screen name="discover" options={{ title: "Discover", tabBarIcon: icon("search") }} />
-      <Tabs.Screen name="ask" options={{ title: "Ask", tabBarIcon: icon("chatbubbles") }} />
-      <Tabs.Screen name="alerts" options={{ title: "Alerts", tabBarIcon: icon("notifications") }} />
-      <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: icon("person-circle") }} />
+      {TABS.map((tab) => (
+        <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title, tabBarIcon: icon(tab.icon) }} />
+      ))}
     </Tabs>
   );
 }

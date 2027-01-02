@@ -1,4 +1,7 @@
 import React, { useEffect } from "react";
+import { View } from "react-native";
+import { BottomNav } from "../components/bottom-nav";
+import { MENU_ON } from "../lib/tabs";
 import { reportAppOpen } from "../lib/install";
 import * as Notifications from "expo-notifications";
 import { Stack, router } from "expo-router";
@@ -25,6 +28,17 @@ export default function Root() {
       <SessionProvider>
         <StatusBar style="dark" />
         <Stack
+          // Screens opened from a tab keep the bottom menu (lib/tabs.ts MENU_ON); swipe-back still works.
+          screenLayout={({ children, route }) =>
+            MENU_ON.has(route.name) ? (
+              <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+                <View style={{ flex: 1 }}>{children}</View>
+                <BottomNav />
+              </View>
+            ) : (
+              children
+            )
+          }
           screenOptions={{
             headerStyle: { backgroundColor: colors.canvas },
             headerShadowVisible: false,
