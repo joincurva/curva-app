@@ -129,3 +129,21 @@ test("signed-out fans never hit a dead end", () => {
   assert.match(read("app/recap.tsx"), /Sign in to see your year/, "recap has a signed-out state, not an endless spinner");
   assert.doesNotMatch(read("app/show/[id].tsx"), /onPress=\{\(\) => session && /, "no silent no-op buttons when signed out");
 });
+
+test("Ticket Alert creation: own screen with Back/Cancel, exact date, no stale params, no writes until Create", async () => {
+  const screen = read("app/alert/new.tsx");
+  assert.match(read("app/_layout.tsx"), /name="alert\/new" options=\{\{ title: "Ticket Alert", headerBackTitle: "Back" \}\}/);
+  assert.match(screen, /accessibilityLabel="Cancel and go back"/);
+  assert.match(screen, /label="Cancel" variant="secondary"/);
+  assert.match(screen, /Change date/);
+  assert.match(screen, /eventId: chosen\.id/, "submits the date the fan sees");
+  assert.match(screen, /Curva never guesses/);
+  assert.match(screen, /Sign in to create this alert/);
+  for (const f of ["app/event/[id].tsx", "components/sold-out.tsx"]) assert.doesNotMatch(read(f), /tabs\)\/alerts/, `${f} opens the alert screen, not the Alerts tab`);
+  assert.match(read("app/sale/[key].tsx"), /<SoldOutHelp dates=\{sale\.dates\.map\(/, "multi-date sales pass every date so the fan chooses");
+  assert.doesNotMatch(read("app/(tabs)/alerts.tsx"), /useLocalSearchParams|params\.eventId/, "Alerts tab never reuses an old event");
+  const { parseAlertDates, alertDateLabel } = await import("../lib/alert-dates.ts");
+  assert.equal(parseAlertDates('[{"id":"a","name":"X","date":"2027-06-18"},{"id":""},{}]').length, 1);
+  assert.equal(parseAlertDates("not json").length, 0);
+  assert.match(alertDateLabel({ date: "2027-06-18" }), /Jun 18, 2027/);
+});

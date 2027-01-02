@@ -41,6 +41,7 @@ export default function Root() {
           <Stack.Screen name="recap" options={{ title: "", headerBackTitle: "Back" }} />
           <Stack.Screen name="apple-music" options={{ title: "", headerBackTitle: "Back" }} />
           <Stack.Screen name="browse/[section]" options={{ title: "", headerBackTitle: "Back" }} />
+          <Stack.Screen name="alert/new" options={{ title: "Ticket Alert", headerBackTitle: "Back" }} />
           <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen
             name="auth"

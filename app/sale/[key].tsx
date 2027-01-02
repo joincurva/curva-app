@@ -184,7 +184,7 @@ export default function SaleScreen() {
         ))}
       </View>
 
-      {open ? <SoldOutHelp eventId={sale.dates[0]?.id} eventName={sale.performer ?? sale.title} venue={sale.dates[0]?.venue} city={sale.dates[0]?.city} /> : null}
+      {open ? <SoldOutHelp dates={sale.dates.map((d) => ({ id: d.id, name: d.name, date: d.date, venue: d.venue, city: d.city }))} /> : null}
 
       <Text style={s.foot}>
         Times are the venue&apos;s local time, from Ticketmaster&apos;s official listing. Curva doesn&apos;t sell tickets and
