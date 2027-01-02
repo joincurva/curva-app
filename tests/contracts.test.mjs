@@ -157,6 +157,16 @@ test("event screen shows getting there and venue essentials without marking goin
   assert.match(v, /doesn&apos;t include the venue&apos;s bag, parking or accessibility policies/, "says so when the listing has nothing");
 });
 
+test("Artists tile and screen: search any artist, newest search wins, honest list label", () => {
+  assert.match(read("components/browse-tiles.tsx"), /section: "artists", label: "Artists"/);
+  const b = read("app/browse/[section].tsx");
+  assert.match(b, /function Artists\(\)/);
+  assert.match(b, /accessibilityLabel="Search artists"/);
+  assert.match(b, /id === latest\.current/);
+  assert.match(b, /isn't a popularity ranking/);
+  assert.match(b, /kind: "artist" \} \}\)/, "opens the existing artist hub");
+});
+
 test("no dead ends: unavailable event, failed hub load, failed sale load and missing show all offer a way forward", () => {
   assert.match(read("app/event/[id].tsx"), /label="Go back"/);
   const hub = read("app/presales/[performer].tsx");

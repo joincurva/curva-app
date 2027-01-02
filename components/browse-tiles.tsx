@@ -5,12 +5,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { brand, colors, radius, space } from "../lib/theme";
 
 const TILES = [
+  { section: "artists", label: "Artists", icon: "mic" },
   { section: "teams", label: "Teams", icon: "people" },
   { section: "broadway", label: "Broadway", icon: "ticket" },
   { section: "championships", label: "Championships", icon: "trophy" },
 ] as const;
 
-/** Teams, Broadway and championships: the same lists as joincurva.com. */
+/** Artists, teams, Broadway and championships: the same lists as joincurva.com. */
 export function BrowseTiles() {
   return (
     <View style={s.row}>
@@ -25,7 +26,7 @@ export function BrowseTiles() {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: "row", gap: space.sm },
-  tile: { flex: 1, backgroundColor: brand.navy, borderRadius: radius.control, paddingVertical: space.md, paddingHorizontal: space.sm, alignItems: "center", gap: 6, minHeight: 72, justifyContent: "center" },
-  label: { fontFamily: "Manrope-ExtraBold", color: "white", fontWeight: "800", fontSize: 14 },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  tile: { flexBasis: "47%", flexGrow: 1, backgroundColor: brand.navy, borderRadius: radius.control, paddingVertical: space.md, paddingHorizontal: space.sm, alignItems: "center", gap: 6, minHeight: 72, justifyContent: "center" },
+  label: { fontFamily: "Manrope-ExtraBold", color: "white", fontWeight: "800", fontSize: 15 },
 });
