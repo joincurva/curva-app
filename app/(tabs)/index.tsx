@@ -117,6 +117,10 @@ export default function Home() {
                 <Ionicons name="person-circle-outline" size={18} color={brand.navy} />
                 <Text style={s.signInText}>Sign in</Text>
               </Pressable>
+            ) : session ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="My alerts" hitSlop={10} onPress={() => router.navigate("/(tabs)/alerts")} style={s.bell}>
+                <Ionicons name="notifications-outline" size={22} color="white" />
+              </Pressable>
             ) : null}
           </View>
           <Text style={s.headline}>Your live-event life, in one place.</Text>
@@ -267,6 +271,7 @@ export default function Home() {
 const s = StyleSheet.create({
   brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   signIn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: brand.gold, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, minHeight: 36 },
+  bell: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
   signInText: { fontFamily: "Manrope-ExtraBold", color: brand.navy, fontSize: 15, fontWeight: "800" },
   musicCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: brand.navy, borderRadius: 18, padding: 16, borderWidth: 2, borderColor: brand.gold },
   musicIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: brand.gold, alignItems: "center", justifyContent: "center" },

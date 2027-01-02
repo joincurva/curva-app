@@ -189,3 +189,12 @@ test("event screen shows where to sit for the event type, with the official seat
   assert.match(v, /Open the official seating chart/);
   assert.match(v, /\{seats\.note\}/, "labeled as general guidance");
 });
+
+test("my alerts are easy to find: listed first on the Alerts tab, refreshed on focus, bell on Home", () => {
+  const a = read("app/(tabs)/alerts.tsx");
+  assert.match(a, /<Title>My alerts<\/Title>/);
+  assert.ok(a.indexOf("<Title>My alerts</Title>") < a.indexOf("<SignupList />"), "existing alerts come before sign-ups and the create form");
+  assert.match(a, /useFocusEffect/);
+  assert.doesNotMatch(a, /Monitoring status follows server state/);
+  assert.match(read("app/(tabs)/index.tsx"), /accessibilityLabel="My alerts"/);
+});
