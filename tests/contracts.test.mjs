@@ -156,3 +156,10 @@ test("event screen shows getting there and venue essentials without marking goin
   assert.match(v, /filter\(\(\[, , text\]\) => Boolean\(text\)\)/, "sections without a source are left out");
   assert.match(v, /doesn&apos;t include the venue&apos;s bag, parking or accessibility policies/, "says so when the listing has nothing");
 });
+
+test("Discover ignores stale search responses", () => {
+  const d = read("app/(tabs)/discover.tsx");
+  assert.match(d, /const id = next \? latest\.current : \+\+latest\.current;/);
+  assert.match(d, /if \(!current\(\)\) return;/);
+  assert.match(d, /current\(\) && setArtist/);
+});
