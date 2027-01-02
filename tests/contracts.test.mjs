@@ -198,4 +198,3 @@ test("my alerts are easy to find: listed first on the Alerts tab, refreshed on f
   assert.doesNotMatch(a, /Monitoring status follows server state/);
   assert.match(read("app/(tabs)/index.tsx"), /accessibilityLabel="My alerts"/);
 });
-});
