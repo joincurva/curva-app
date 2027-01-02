@@ -198,3 +198,14 @@ test("my alerts are easy to find: listed first on the Alerts tab, refreshed on f
   assert.doesNotMatch(a, /Monitoring status follows server state/);
   assert.match(read("app/(tabs)/index.tsx"), /accessibilityLabel="My alerts"/);
 });
+
+test("the bottom menu stays visible on screens opened from a tab", async () => {
+  const root = read("app/_layout.tsx");
+  assert.match(root, /screenLayout=\{\(\{ children, route \}\) =>/);
+  assert.match(root, /MENU_ON\.has\(route\.name\)/);
+  const { TABS, MENU_ON } = await import("../lib/tabs.ts");
+  assert.deepEqual(TABS.map((t) => t.title), ["Home", "Presales", "Discover", "Ask", "Alerts", "Account"]);
+  for (const r of ["event/[id]", "sale/[key]", "presales/[performer]", "browse/[section]", "alert/new"]) assert.ok(MENU_ON.has(r), r);
+  for (const r of ["auth", "welcome", "support"]) assert.ok(!MENU_ON.has(r), `${r} stays full screen`);
+  assert.match(read("app/(tabs)/_layout.tsx"), /TABS\.map/, "tab bar and bottom menu share one definition");
+});
