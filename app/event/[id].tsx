@@ -4,6 +4,7 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TicketHandoff } from "../../components/handoff";
 import { SoldOutHelp } from "../../components/sold-out";
+import { VenueEssentials } from "../../components/venue-essentials";
 import { FollowButton } from "../../components/follow-button";
 import { performerSlug } from "../../lib/api";
 import { Body, Title } from "../../components/ui";
@@ -113,6 +114,8 @@ export default function EventDetail() {
       </View>
 
       <SoldOutHelp dates={[{ id: event.id, name: event.name, date: event.date, time: event.time, venue: event.venue, city: event.city }]} />
+
+      <VenueEssentials eventId={event.id} venue={event.venue} city={event.city} />
 
       <Text style={s.foot}>
         Event details from Ticketmaster&apos;s official listing. Curva doesn&apos;t sell tickets and isn&apos;t affiliated with
