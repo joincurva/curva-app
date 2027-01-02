@@ -103,6 +103,7 @@ export type Companion = {
   venueGuide: { parking?: string; accessibility?: string; rules?: string; childPolicy?: string; willCall?: string; boxOfficeHours?: string } | null;
   directions: { apple: string; appleTransit: string; google: string };
   weather: { label: string; summary: string; temperature: number; unit: string; rainChance?: number; source: string } | null;
+  seatGuide?: { kind: string; heading: string; tips: { title: string; text: string }[]; note: string } | null;
   sources: string[];
 };
 

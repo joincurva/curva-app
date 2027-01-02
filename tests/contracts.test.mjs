@@ -182,3 +182,10 @@ test("Discover ignores stale search responses", () => {
   assert.match(d, /if \(!current\(\)\) return;/);
   assert.match(d, /current\(\) && setArtist/);
 });
+
+test("event screen shows where to sit for the event type, with the official seating chart", () => {
+  const v = read("components/venue-essentials.tsx");
+  assert.match(v, /info\?\.seatGuide/);
+  assert.match(v, /Open the official seating chart/);
+  assert.match(v, /\{seats\.note\}/, "labeled as general guidance");
+});

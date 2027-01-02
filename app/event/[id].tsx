@@ -117,7 +117,7 @@ export default function EventDetail() {
 
       <SoldOutHelp dates={[{ id: event.id, name: event.name, date: event.date, time: event.time, venue: event.venue, city: event.city }]} />
 
-      <VenueEssentials eventId={event.id} venue={event.venue} city={event.city} />
+      <VenueEssentials eventId={event.id} venue={event.venue} city={event.city} officialUrl={event.officialUrl} />
 
       <Text style={s.foot}>
         Event details from Ticketmaster&apos;s official listing. Curva doesn&apos;t sell tickets and isn&apos;t affiliated with
