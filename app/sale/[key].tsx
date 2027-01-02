@@ -51,6 +51,8 @@ export default function SaleScreen() {
   const { saved, checking, remind } = useReminders();
   const { session } = useSession();
 
+  // Bumped by Try again after a network failure.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (sale) return;
     setError("");
@@ -63,17 +65,19 @@ export default function SaleScreen() {
         if (found) { setLoaded({ routeKey, sale: found }); setError(""); }
         else setError("This selected sale or date has changed or is no longer on the calendar. Return to Presales to choose a current sale.");
       })
-      .catch((x) => live && setError(x instanceof Error ? x.message : "This sale could not load."));
+      .catch(() => live && setError("network"));
     return () => {
       live = false;
     };
-  }, [sale, params.key, params.title, params.confirmEventId, routeKey]);
+  }, [sale, params.key, params.title, params.confirmEventId, routeKey, attempt]);
 
   if (!sale)
     return (
       <View style={s.page}>
         <Stack.Screen options={{ title: params.title ?? "Sale" }} />
-        {error ? <>
+        {error === "network" ? (
+          <State kind="error" message="Curva couldn't load this sale just now. Check your connection and try again." onRetry={() => { setError(""); setAttempt((n) => n + 1); }} />
+        ) : error ? <>
           <State kind="error" message={error} />
           <Pressable accessibilityRole="button" onPress={() => router.replace("/(tabs)/presales")} style={{ padding: space.lg }}><Text style={s.previewText}>Return to Presales</Text></Pressable>
         </> : <State kind="loading" message="Loading official sale times…" />}

@@ -157,6 +157,15 @@ test("event screen shows getting there and venue essentials without marking goin
   assert.match(v, /doesn&apos;t include the venue&apos;s bag, parking or accessibility policies/, "says so when the listing has nothing");
 });
 
+test("no dead ends: unavailable event, failed hub load, failed sale load and missing show all offer a way forward", () => {
+  assert.match(read("app/event/[id].tsx"), /label="Go back"/);
+  const hub = read("app/presales/[performer].tsx");
+  assert.match(hub, /onRetry=\{\(\) => setAttempt/);
+  assert.doesNotMatch(hub, /setError\("none"\)/, "a network failure is not shown as 'no dates'");
+  assert.match(read("app/sale/[key].tsx"), /error === "network"/);
+  assert.match(read("app/show/[id].tsx"), />Go back</);
+});
+
 test("Discover ignores stale search responses", () => {
   const d = read("app/(tabs)/discover.tsx");
   assert.match(d, /const id = next \? latest\.current : \+\+latest\.current;/);
