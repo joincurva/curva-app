@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Alert as NativeAlert, FlatList, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import {
   Body,
   Button,
@@ -41,10 +41,13 @@ export default function Alerts() {
       setLoading(false);
     }
   }, [session]);
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+  // Reload whenever the tab is shown, so an alert just created from an event is already listed.
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setTimeout(() => void load(), 0);
+      return () => clearTimeout(timer);
+    }, [load]),
+  );
   const create = async () => {
     if (!session || query.trim().length < 2) return;
     setLoading(true);
@@ -109,74 +112,46 @@ export default function Alerts() {
         </View>
       </Screen>
     );
+  const label = (a: Alert) => (a.status === "active" ? "Watching" : a.status === "paused" ? "Paused" : a.status === "pending" ? "Starting" : a.status);
   return (
     <Screen>
       <FlatList
         data={alerts}
         keyExtractor={(a) => a.id}
         contentContainerStyle={s.content}
+        refreshing={loading && alerts.length > 0}
+        onRefresh={load}
         ListHeaderComponent={
           <View style={s.form}>
-            <Title>Ticket Alerts</Title>
-            <Body muted>
-              Tell Curva what you want and we&apos;ll email you when the official seller releases tickets.
-            </Body>
-            <SignupList />
-            <Input
-              accessibilityLabel="Event or artist to monitor"
-              placeholder="Event or artist"
-              value={query}
-              onChangeText={setQuery}
-            />
-            <Button
-              label="Create email alert"
-              disabled={loading || query.trim().length < 2}
-              onPress={create}
-            />
-            {error && <State kind="error" message={error} onRetry={load} />}
+            <Title>My alerts</Title>
+            <Body muted>Curva watches the official listing and emails you when tickets are released or returned.</Body>
+            {error ? <State kind="error" message={error} onRetry={load} /> : null}
           </View>
         }
         renderItem={({ item }) => (
           <Card>
-            <Body>{item.eventName ?? item.query}</Body>
-            <Body muted>
-              {item.status} ·{" "}
-              {item.monitoringStatus ??
-                "Monitoring status follows server state"}
-            </Body>
+            <View style={s.itemHead}>
+              <Body>{item.eventName ?? item.query}</Body>
+              <View style={[s.chip, item.status === "active" ? s.chipOn : s.chipOff]} accessibilityLabel={`Status: ${label(item)}`}>
+                <Body>{label(item)}</Body>
+              </View>
+            </View>
+            {item.venue || item.city ? <Body muted>{[item.venue, item.city].filter(Boolean).join(" · ")}</Body> : null}
             <View style={s.row}>
               {item.status === "active" ? (
-                <Button
-                  variant="secondary"
-                  label="Pause"
-                  disabled={loading}
-                  onPress={() => void change(item, "paused")}
-                />
+                <Button variant="secondary" label="Pause" disabled={loading} onPress={() => void change(item, "paused")} />
               ) : item.status === "paused" ? (
-                <Button
-                  variant="secondary"
-                  label="Resume"
-                  disabled={loading}
-                  onPress={() => void change(item, "active")}
-                />
+                <Button variant="secondary" label="Resume" disabled={loading} onPress={() => void change(item, "active")} />
               ) : null}
               <Button
                 variant="danger"
                 label="Delete"
                 disabled={loading}
                 onPress={() =>
-                  NativeAlert.alert(
-                    "Delete Ticket Alert?",
-                    "Curva will stop monitoring this alert.",
-                    [
-                      { text: "Cancel", style: "cancel" },
-                      {
-                        text: "Delete",
-                        style: "destructive",
-                        onPress: () => void change(item),
-                      },
-                    ],
-                  )
+                  NativeAlert.alert("Delete this alert?", "Curva will stop watching this listing for you.", [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Delete", style: "destructive", onPress: () => void change(item) },
+                  ])
                 }
               />
             </View>
@@ -184,14 +159,23 @@ export default function Alerts() {
         )}
         ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
         ListEmptyComponent={
-          !loading ? (
-            <State
-              kind="empty"
-              message="No Ticket Alerts yet. Create one for an event you care about."
-            />
-          ) : (
-            <State kind="loading" message="Loading Ticket Alerts…" />
+          loading ? (
+            <State kind="loading" message="Loading your alerts…" />
+          ) : error ? null : (
+            <State kind="empty" message="No alerts yet. Open any event and tap Create a Ticket Alert, and it shows up here." />
           )
+        }
+        ListFooterComponent={
+          <View style={s.footer}>
+            <SignupList />
+            <View style={s.form}>
+              <Title>Add an alert</Title>
+              <Body muted>For an exact date, open the event and tap Create a Ticket Alert. Or watch an artist, team or show by name:</Body>
+              <Button label="Find an event" variant="secondary" onPress={() => router.navigate("/(tabs)/discover")} />
+              <Input accessibilityLabel="Artist, team or show to watch" placeholder="Artist, team or show" value={query} onChangeText={setQuery} />
+              <Button label="Watch by name" disabled={loading || query.trim().length < 2} onPress={create} />
+            </View>
+          </View>
         }
       />
     </Screen>
@@ -199,6 +183,11 @@ export default function Alerts() {
 }
 const s = StyleSheet.create({
   content: { padding: space.lg, gap: space.md, paddingBottom: 120 },
-  form: { gap: space.md, marginBottom: space.xl },
+  form: { gap: space.md, marginBottom: space.lg },
+  footer: { gap: space.xl, marginTop: space.xl },
   row: { flexDirection: "row", gap: space.sm, flexWrap: "wrap" },
+  itemHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  chip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
+  chipOn: { backgroundColor: "#DDF3E4" },
+  chipOff: { backgroundColor: "#ECEEF3" },
 });
