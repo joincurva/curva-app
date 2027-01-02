@@ -155,6 +155,8 @@ test("event screen shows getting there and venue essentials without marking goin
   assert.match(v, /getCompanion\(eventId\)/);
   assert.match(v, /filter\(\(\[, , text\]\) => Boolean\(text\)\)/, "sections without a source are left out");
   assert.match(v, /doesn&apos;t include the venue&apos;s bag, parking or accessibility policies/, "says so when the listing has nothing");
+});
+
 test("Artists tile and screen: search any artist, newest search wins, honest list label", () => {
   assert.match(read("components/browse-tiles.tsx"), /section: "artists", label: "Artists"/);
   const b = read("app/browse/[section].tsx");
